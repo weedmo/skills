@@ -25,19 +25,25 @@ const videosIn = dir => (existsSync(dir) ? readdirSync(dir).filter(f => VIDEO.te
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function compareHtml(rows, meta) {
-  const cell = (vids, run) => vids.length
-    ? vids.map(v => `<video src="${esc(v)}" controls muted playsinline preload="metadata"></video>`).join('')
+export function clipHtml(src, detail = {}) {
+  const poster = detail.poster ? ` poster="${esc(detail.poster)}"` : '';
+  const steps = detail.steps?.length ? `<p class="steps">${detail.steps.map(esc).join(' → ')}</p>` : '';
+  return `<video src="${esc(src)}"${poster} controls muted playsinline preload="metadata"></video>${steps}`;
+}
+
+export function compareHtml(rows, meta, src = v => v) {
+  const cell = (vids, run, details) => vids.length
+    ? vids.map(v => clipHtml(src(v), details?.[v])).join('')
     : `<p class="none">no video${run ? ` (exit ${run.exit})` : ''}</p>`;
   const body = rows.map(r => `<section><h2>${esc(r.id)}</h2><p class="ac">${esc(r.acceptance)}</p>
-<div class="pair"><figure><figcaption>As-Is <code>${esc(meta.base)}</code> · exit ${r.asIs?.exit ?? '–'}</figcaption>${cell(r.asIsVideos, r.asIs)}</figure>
-<figure><figcaption>To-Be <code>${esc(meta.head)}</code> · exit ${r.toBe?.exit ?? '–'}</figcaption>${cell(r.toBeVideos, r.toBe)}</figure></div></section>`).join('\n');
+<div class="pair"><figure><figcaption>As-Is <code>${esc(meta.base)}</code> · exit ${r.asIs?.exit ?? '–'}</figcaption>${cell(r.asIsVideos, r.asIs, r.details)}</figure>
+<figure><figcaption>To-Be <code>${esc(meta.head)}</code> · exit ${r.toBe?.exit ?? '–'}</figcaption>${cell(r.toBeVideos, r.toBe, r.details)}</figure></div></section>`).join('\n');
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>As-Is / To-Be ${esc(meta.unit)}</title><style>
 :root{color-scheme:light dark;--bg:#f6f7f9;--fg:#18202b;--muted:#5d6877;--line:#d3d8df}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12161c;--fg:#e6eaf0;--muted:#9aa5b4;--line:#323c4b}}
 :root[data-theme=dark]{--bg:#12161c;--fg:#e6eaf0;--muted:#9aa5b4;--line:#323c4b;color-scheme:dark}:root[data-theme=light]{color-scheme:light}
-body{margin:0;padding:24px max(16px,4vw);background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+body{max-width:1600px;box-sizing:border-box;margin:0 auto;padding:24px max(16px,4vw);background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
 h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 4px}.ac,.meta,.none{color:var(--muted)}
 .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 figure{margin:0;border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
@@ -57,7 +63,7 @@ export const SHARE_CAP = 15 * 1024 * 1024;
 const MIME = { webm: 'video/webm', mp4: 'video/mp4' };
 export function sharePage(rows, meta, outDir) {
   const inline = v => `data:${MIME[v.split('.').pop().toLowerCase()]};base64,${readFileSync(join(outDir, v)).toString('base64')}`;
-  return compareHtml(rows.map(r => ({ ...r, asIsVideos: r.asIsVideos.map(inline), toBeVideos: r.toBeVideos.map(inline) })), meta);
+  return compareHtml(rows, meta, inline);
 }
 
 // Playwright's own ffmpeg (VP8 only) can shrink a WebM; the newest cached build wins.
@@ -102,7 +108,7 @@ export async function record({ qaDir, outDir, base, root = process.cwd() }) {
     for (const dep of ['node_modules', '.venv']) {
       if (existsSync(join(root, dep)) && !existsSync(join(tree, dep))) symlinkSync(join(root, dep), join(tree, dep));
     }
-    const videoEnv = run => id => { const d = join(outDir, run, id); mkdirSync(d, { recursive: true }); return { QA_VIDEO_DIR: d }; };
+    const videoEnv = run => id => { const d = join(outDir, run, id); mkdirSync(d, { recursive: true }); return { QA_VIDEO_DIR: d, QA_WALKTHROUGH: pathToFileURL(join(here, 'walkthrough.mjs')).href }; };
     const asIs = await runPlan(qaDir, root, { appRoot: tree, evidenceDir: join(outDir, 'as-is', 'evidence'), env: videoEnv('as-is') });
     const toBe = await runPlan(qaDir, root, { evidenceDir: join(outDir, 'to-be', 'evidence'), env: videoEnv('to-be') });
     const ids = [...new Set([...asIs.scenarios, ...toBe.scenarios].map(s => s.id))];
@@ -112,6 +118,16 @@ export async function record({ qaDir, outDir, base, root = process.cwd() }) {
       return { id, acceptance: (a ?? b).acceptance, asIs: a, toBe: b,
         asIsVideos: videosIn(join(outDir, 'as-is', id)).map(rel), toBeVideos: videosIn(join(outDir, 'to-be', id)).map(rel) };
     });
+    for (const row of rows) {
+      row.details = {};
+      for (const v of [...row.asIsVideos, ...row.toBeVideos]) {
+        const path = join(outDir, v);
+        row.details[v] = {
+          poster: existsSync(path + '.jpg') ? 'data:image/jpeg;base64,' + readFileSync(path + '.jpg').toString('base64') : undefined,
+          steps: existsSync(path + '.json') ? JSON.parse(readFileSync(path + '.json', 'utf8')) : [],
+        };
+      }
+    }
     const meta = { unit: basename(outDir), base: baseSha, head: headSha };
     const html = join(outDir, 'compare.html');
     writeFileSync(html, compareHtml(rows, meta));
@@ -127,7 +143,7 @@ export async function record({ qaDir, outDir, base, root = process.cwd() }) {
     const summary = { base: baseSha, head: headSha, html, share, share_kb: Math.round(shareBytes / 1024),
       fits_artifact: shareBytes <= SHARE_CAP, shrunk: shrunk && (shrunk.ok ? 'yes' : shrunk.reason), as_is: asIs.line, to_be: toBe.line,
       scenarios: rows.map(r => ({ id: r.id, acceptance: r.acceptance, as_is_exit: r.asIs?.exit ?? null, to_be_exit: r.toBe?.exit ?? null,
-        as_is_videos: r.asIsVideos, to_be_videos: r.toBeVideos })) };
+        details: r.details, as_is_videos: r.asIsVideos, to_be_videos: r.toBeVideos })) };
     writeFileSync(join(outDir, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
     return summary;
   } finally {

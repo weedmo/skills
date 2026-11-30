@@ -28,13 +28,13 @@ const doc = {
   title: '주문 수를 API에서 읽기',
   summary: '고정값 3 대신 /api/orders 결과를 쓴다.',
   points: [
-    { title: '고정 건수 제거', file: 'app.js', as_is: { start: 2, end: 2 }, to_be: { start: 2, end: 2 }, what: '상수 대신 load() 호출', why: '실제 주문 수 표시' },
-    { title: '조회 함수 추가', file: 'load.js', to_be: { start: 1, end: 1 }, what: '/api/orders 호출' },
+    { title: '주문 수 집계', before: '항상 3건으로 표시했다.', after: '실제 주문 수를 표시한다.', impact: '새 주문이 집계에 반영된다.', why: '실제 주문 수 표시' },
+    { title: '조회 함수 추가', file: 'load.js', to_be: { start: 1, end: 1 }, what: '주문 현황을 조회한다.' },
   ],
   diagrams: { as_is: 'flowchart LR\n A["page"] --> B["3 <fixed>"]', to_be: 'flowchart LR\n A["page"] --> C["load()"]' },
 };
 
-test('change points show As-Is code at base and To-Be code in the working tree', () => {
+test('page explains prior and new behavior and renders legacy points as prose', () => {
   const { dir, base, out } = repo();
   try {
     writeFileSync(join(out, 'changes.json'), JSON.stringify(doc));
@@ -43,9 +43,8 @@ test('change points show As-Is code at base and To-Be code in the working tree',
     assert.equal(res.videos, 'none');
     assert.equal(res.fits_artifact, true);
     const html = readFileSync(res.file, 'utf8');
-    assert.match(html, /const count = 3;/, 'As-Is line from base');
-    assert.match(html, /const count = load\(\);/, 'To-Be line from the working tree');
-    assert.match(html, /없음 \(새로 추가\)/, 'a new file has no As-Is side');
+    for (const value of [doc.points[0].before, doc.points[0].after, doc.points[0].impact, doc.points[1].what]) assert.ok(html.includes(value));
+    assert.doesNotMatch(html, /const count|load\.js|codegrid|바뀐 줄/);
     assert.match(html, /3 &lt;fixed&gt;/, 'diagram source is escaped');
     assert.doesNotMatch(html, /<video/, 'no videos without record.mjs output');
     assert.doesNotMatch(html, /작업 트리/, 'a clean tree is labelled by its commit');
@@ -70,15 +69,9 @@ test('record.mjs videos are inlined into the same page', () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('validation names what is missing; a line past the end fails loudly', () => {
-  assert.deepEqual(validate({ title: 't', points: [{ title: 'p', file: 'f' }] }), ['points[0] needs as_is or to_be lines']);
-  assert.match(validate({ points: [] }).join(' '), /title is required.*at least one/);
-  assert.match(validate({ title: 't', points: [{ title: 'p', file: 'f', to_be: { start: 3, end: 1 } }] }).join(), /start <= end/);
-  const { dir, base, out } = repo();
-  try {
-    writeFileSync(join(out, 'changes.json'), JSON.stringify({ title: 't', points: [{ title: 'p', file: 'app.js', to_be: { start: 40, end: 41 } }] }));
-    assert.throws(() => build({ outDir: out, base, root: dir }), /past the end/);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+test('policy descriptions require both sides, ordinary changes need prose', () => {
+  assert.match(validate({ title: 't', points: [{title: 'p', before: 'old'}] }).join(), /before and after/);
+  assert.match(validate({ title: 't', points: [{title: 'p'}] }).join(), /change description/);
 });
 
 test('shown as an artifact on Claude, through deliver.py on Codex, locally otherwise', () => {
