@@ -95,6 +95,17 @@ reports and never edits):
 2. After fixing, **run relevant tests**. If tests fail, fix them too.
 3. Never say "수정할까요?" or "진행할까요?" — just fix it.
 
+## Fix Discipline (pstack)
+
+- A bug, regression, failing or flaky behaviour, or an `improve-codebase-architecture`
+  candidate to apply → `$matt-fix`: reproduce, prove the root cause, offer 2–4 options
+  with one recommended, and after the user's pick fix test-first, then pstack `correct`
+  (the mistake class made impossible, its check shown red on the pre-fix code).
+- Every diff a loop produces gets pstack `no-comments` before review (matt-auto,
+  autocode, matt-fix).
+- A PR whose change is a state change a diagram or video cannot show gets As-Is / To-Be
+  statecharts from pstack `statechart` in `pr-visual`.
+
 # graft (code context graph)
 
 graft (`@nanonets/graft`, CLI `graft`) is the standard code-graph backbone for every

@@ -11,7 +11,8 @@
 // loop-gates) is always installed on every selected platform; its Claude
 // Code-only setup is skipped elsewhere. Loop plugins
 // are opt-in and available on every platform. The unlazy skill the loops
-// verify with is ensured via `npx skills add` unless --no-unlazy is given.
+// verify with is ensured via `npx skills add` unless --no-unlazy is given;
+// pstack (statechart, correct, no-comments) unless --no-pstack is given.
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -152,6 +153,7 @@ Options:
   --yes                  Non-interactive; defaults to all platforms + all plugins
   --dry-run              Show what would be installed without writing
   --no-unlazy            Skip ensuring the unlazy skill (npx skills add Leonxlnx/unlazy -g)
+  --no-pstack            Skip ensuring pstack (michael-denyer/pstack-claude) for Claude Code and Codex
   --home <dir>           Override home directory (mainly for testing)
   --help                 Show this help`);
   process.exit(0);
@@ -413,6 +415,75 @@ if (!flag("no-unlazy")) {
     if (r.status === 0 && unlazyPresent(HOME)) console.log("  ✓ unlazy");
     else console.log("  ! unlazy not installed — run `npx skills add Leonxlnx/unlazy -g` yourself; the loops verify without gates until then");
   }
+}
+
+// ---------- pstack ----------
+// matt-fix, the loops' no-comments pass and pr-visual's statecharts call
+// pstack skills. Claude Code and Codex get the native plugin; other platforms
+// get the upstream installer line. Its SessionStart routing to poteto-mode is
+// turned off (`session hook: off`) unless the user's sheet already sets it, so
+// the loops stay the only router.
+const PSTACK = "pstack@pstack-claude";
+const PSTACK_REPO = "michael-denyer/pstack-claude";
+// The CLIs honour these variables; --home (tests) wins over them.
+const claudeDir = (home) => (opt("home") ? null : process.env.CLAUDE_CONFIG_DIR) || path.join(home, ".claude");
+const codexDir = (home) => (opt("home") ? null : process.env.CODEX_HOME) || path.join(home, ".codex");
+const PSTACK_NATIVE = {
+  "claude-code": {
+    bin: "claude",
+    present: (home) => {
+      try {
+        return fs.readFileSync(path.join(claudeDir(home), "plugins", "installed_plugins.json"), "utf8").includes(PSTACK);
+      } catch {
+        return false;
+      }
+    },
+    steps: [["plugin", "marketplace", "add", PSTACK_REPO], ["plugin", "install", PSTACK]],
+    sheet: (home) => path.join(claudeDir(home), "pstack-models.md"),
+  },
+  codex: {
+    bin: "codex",
+    present: (home) => fs.existsSync(path.join(codexDir(home), "plugins", "cache", "pstack-claude")),
+    steps: [["plugin", "marketplace", "add", PSTACK_REPO], ["plugin", "add", PSTACK]],
+    sheet: (home) => path.join(codexDir(home), "pstack-models.md"),
+  },
+};
+const PSTACK_OTHER = { opencode: "opencode", antigravity: "agy", "gemini-cli": "skills", agents: "skills" };
+// Runtimes whose pstack install brings the routing hook; the sheet is written
+// ahead of the printed install line so the hook starts off.
+const PSTACK_OTHER_SHEET = {
+  opencode: (home) => path.join(opt("home") ? path.join(home, ".config") : process.env.XDG_CONFIG_HOME || path.join(home, ".config"), "opencode", "pstack-models.md"),
+  antigravity: (home) => path.join(home, ".gemini", "config", "pstack-models.md"),
+};
+
+function pstackHookOff(file) {
+  const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  if (/^session hook:/m.test(text)) return;
+  if (DRY) return console.log(`  would add 'session hook: off' to ${file}`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `${text}${text && !text.endsWith("\n") ? "\n" : ""}session hook: off\n`);
+  console.log(`  ✓ pstack routing hook off (${file})`);
+}
+
+if (!flag("no-pstack")) {
+  for (const platform of platforms.filter((p) => PSTACK_NATIVE[p])) {
+    const { bin, present, steps, sheet } = PSTACK_NATIVE[platform];
+    if (present(HOME)) console.log(`[pstack] ${platform}: present`);
+    else if (DRY) console.log(`[pstack] ${platform}: would run ${steps.map((a) => `${bin} ${a.join(" ")}`).join(" && ")}`);
+    else if (spawnSync(bin, ["--version"], { stdio: "ignore" }).status !== 0) {
+      console.log(`[pstack] ${platform}: ${bin} not on PATH — install later with: ${steps.map((a) => `${bin} ${a.join(" ")}`).join(" && ")}`);
+    } else {
+      console.log(`[pstack] ${platform}: installing ${PSTACK}`);
+      // The CLI must write where the presence check and the sheet look.
+      const env = { ...process.env, HOME, CLAUDE_CONFIG_DIR: claudeDir(HOME), CODEX_HOME: codexDir(HOME) };
+      const ok = steps.every((a) => spawnSync(bin, a, { stdio: "inherit", env }).status === 0);
+      console.log(ok ? `  ✓ pstack (${platform})` : `  ! pstack not installed for ${platform} — matt-fix and the no-comments pass report it skipped until then`);
+    }
+    pstackHookOff(sheet(HOME));
+  }
+  for (const platform of platforms.filter((p) => PSTACK_OTHER_SHEET[p])) pstackHookOff(PSTACK_OTHER_SHEET[platform](HOME));
+  const other = [...new Set(platforms.map((p) => PSTACK_OTHER[p]).filter(Boolean))];
+  if (other.length) console.log(`[pstack] for ${other.join(", ")} run: npx open-pstack --only ${other.join(",")}`);
 }
 
 if (failures > 0) {

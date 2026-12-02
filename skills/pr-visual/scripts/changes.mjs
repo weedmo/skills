@@ -27,6 +27,13 @@ export function validate(doc) {
       if (!(has('before') && has('after'))) errs.push(`points[${i}] needs both before and after descriptions`);
     } else if (!has('what')) errs.push(`points[${i}] needs a change description`);
   });
+  if (doc.states != null) {
+    const st = doc.states;
+    for (const side of ['as_is', 'to_be'])
+      if (!/^\s*(---\n[\s\S]*?\n---\s*)?stateDiagram/.test(st?.[side] ?? '')) errs.push(`states.${side} needs the statechart's Mermaid stateDiagram text`);
+    if (st?.rules != null && !(Array.isArray(st.rules) && st.rules.every(r => r?.rule && r?.as_is && r?.to_be)))
+      errs.push('states.rules entries need rule, as_is and to_be');
+  }
   return errs;
 }
 
@@ -40,12 +47,17 @@ function videosBlock(outDir, summary) {
 <figure><figcaption>To-Be · exit ${s.to_be_exit ?? '–'}</figcaption>${cell(s.to_be_videos, s.to_be_exit, s.details)}</figure></div></section>`).join('\n')}`;
 }
 
+const pair = (asIs, toBe) => `<div class="pair"><figure><figcaption>As-Is</figcaption><pre class="mermaid">${esc(asIs)}</pre></figure>
+<figure><figcaption>To-Be</figcaption><pre class="mermaid">${esc(toBe)}</pre></figure></div>`;
+const MERMAID = `<script type="module">try{const m=(await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs')).default;m.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});await m.run({querySelector:'.mermaid'});}catch(e){}</script>`;
+
 export function changesHtml({ doc, points, meta, videos }) {
-  const diagrams = doc.diagrams?.as_is || doc.diagrams?.to_be
-    ? `<h2>흐름</h2><div class="pair"><figure><figcaption>As-Is</figcaption><pre class="mermaid">${esc(doc.diagrams.as_is)}</pre></figure>
-<figure><figcaption>To-Be</figcaption><pre class="mermaid">${esc(doc.diagrams.to_be)}</pre></figure></div>
-<script type="module">try{const m=(await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs')).default;m.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});await m.run({querySelector:'.mermaid'});}catch(e){}</script>`
+  const flow = doc.diagrams?.as_is || doc.diagrams?.to_be ? `<h2>흐름</h2>${pair(doc.diagrams.as_is, doc.diagrams.to_be)}` : '';
+  const rules = doc.states?.rules?.length
+    ? `<table><tr><th>규칙</th><th>As-Is</th><th>To-Be</th></tr>${doc.states.rules.map(r => `<tr><td>${esc(r.rule)}</td><td>${esc(r.as_is)}</td><td>${esc(r.to_be)}</td></tr>`).join('')}</table>`
     : '';
+  const states = doc.states ? `<h2>상태 전이</h2>${pair(doc.states.as_is, doc.states.to_be)}${rules}` : '';
+  const diagrams = flow || states ? `${flow}${states}\n${MERMAID}` : '';
   const cards = points.map((p, i) => `<section class="point"><h3><span class="idx">${i + 1}</span>${esc(p.title)}</h3>
 ${p.before ? `<p><b>이전</b> ${esc(p.before)}</p><p><b>이후</b> ${esc(p.after)}</p>` : `<p>${esc(p.what)}</p>`}
 ${p.impact ? `<p><b>영향</b> ${esc(p.impact)}</p>` : ''}${p.why ? `<p><b>변경 이유</b> ${esc(p.why)}</p>` : ''}
@@ -63,6 +75,7 @@ h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 8px}h3{font-siz
 figure{margin:0;min-width:0}figcaption{font-weight:600;margin:8px 0 4px}
 pre{margin:0;padding:8px;background:var(--code);border:1px solid var(--line);border-radius:6px;overflow:auto;font:13px/1.45 ui-monospace,monospace}
 video{width:100%;display:block;border-radius:4px;background:#000}
+table{border-collapse:collapse;margin:12px 0;width:100%}td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 </style></head><body><h1>${esc(doc.title)}</h1>
 <p class="muted">${esc(meta.unit)} · base <code>${esc(meta.base)}</code> → <code>${esc(meta.head)}</code> · 변경 지점 ${points.length}개</p>
 ${doc.summary ? `<p>${esc(doc.summary)}</p>` : ''}

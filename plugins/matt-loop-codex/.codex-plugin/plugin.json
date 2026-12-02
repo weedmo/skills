@@ -1,7 +1,7 @@
 {
   "name": "matt-loop",
-  "version": "7.0.1",
-  "description": "Matt Pocock design with the user via matt-design; confirmed-spec autonomous tickets, implementation, verification and independent review via matt-auto. Includes PR babysitting and conflict resolution. Requires weed-harness 9.0+.",
+  "version": "7.1.0",
+  "description": "Self-grilled design with an HTML plan for the user to confirm via matt-design; confirmed-spec autonomous tickets, implementation, verification and independent review via matt-auto. Includes PR babysitting and conflict resolution. Requires weed-harness 9.2+.",
   "author": {
     "name": "weedmo",
     "url": "https://github.com/weedmo"
@@ -19,7 +19,7 @@
   "interface": {
     "displayName": "matt-loop",
     "shortDescription": "Collaborative Matt design and autonomous confirmed-spec execution",
-    "longDescription": "Use matt-design to iterate design decisions with the user and produce a confirmed local spec. Invoke matt-auto --spec separately to create tickets, implement, verify and independently review. matt-design also renders the current design as a page on request. Optional flags enable PR shipping.",
+    "longDescription": "Use matt-design to grill the design on its own and hand back one HTML plan; the user confirms or corrects it into a confirmed local spec. Invoke matt-auto --spec separately to create tickets, implement, verify and independently review. matt-design also renders the current design as a page on request. Optional flags enable PR shipping.",
     "developerName": "weedmo",
     "category": "Coding",
     "capabilities": [

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Matt Fix"
+  short_description: "Reproduce, root-cause, pick a fix, then block the mistake with pstack correct"
+  default_prompt: "Use $matt-fix to reproduce this bug, show fix options, and after my pick fix it and make it impossible to repeat."
