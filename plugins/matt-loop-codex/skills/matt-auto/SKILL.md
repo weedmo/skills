@@ -48,7 +48,7 @@ One markdown table, identical on every platform, printed at start, at every stag
 | 2 | Probe | claude ok · lookup grok · hc ok | ✅ |
 | 3 | Tickets | log · 3 tickets | ✅ |
 | 4 | Implement + verify | in-session · T2 3/4 | 🔄 |
-| 5 | QA ∥ review | `$qa-gate` · `$review-gate` | ⏳ |
+| 5 | no-comments → QA ∥ review | `$pstack:no-comments` · `$qa-gate` · `$review-gate` | ⏳ |
 | 6 | Report | git diff --numstat | ⏳ |
 | 7 | Ship | pr-visual → pr-babysit | ⏭️ no --pr |
 

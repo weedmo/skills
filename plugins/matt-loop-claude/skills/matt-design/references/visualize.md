@@ -20,8 +20,8 @@ holds; it does not make decisions, confirm a spec, or start execution.
 4. **Deliver and iterate.** Verify the rendered page, then give its artifact
    link, delivered route, or local HTML path and reason. Reuse the same route
    for updates. Visual corrections update the page. Design feedback on the page
-   is a change request for the workflow's step 4: preserve it, settle it with
-   the user, then render the updated design.
+   is a correction for the workflow's step 5: preserve it, apply it through
+   step 5's correction path (spec first), then render the updated design.
 
 The page visualizes the design; it never replaces the spec or authorizes work.
 If tools cannot publish, return the HTML file and explain the limitation. If

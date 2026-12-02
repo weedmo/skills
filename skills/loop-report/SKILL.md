@@ -35,43 +35,13 @@ python3 <this skill's dir>/assets/deliver.py publish --page <dir>/<slug>.html
 python3 <this skill's dir>/assets/deliver.py show    --page <dir>/<slug>.html
 ```
 
-- `probe` runs once, early in the loop, before its first gate (the page need not exist yet), so the user learns *before* the gate whether the page will open by itself. `publish` runs after every regeneration. `show` reports the current route without doing anything — for a status command or a fresh context that has no publish answer in memory.
-- The answer is one JSON line on stdout: `{"route": "open|path", "url", "bin", "reason"}`. Relay it as-is to the user or the calling loop — "opened + path", or the path plus `reason`. Exit code 0 means answered (a page nobody could open is an answer, not an error); 1 means the page file is missing.
-- The script opens the page once with the system opener (`xdg-open`, `open` on macOS; `--bin` or `LOOP_REPORT_OPEN_BIN` names another), falls back to the path when there is no opener, no display, or the opener fails, and keeps that in `<dir>/<slug>.delivery.json`. Nothing else reads or writes that file. Under Herdr the opener can show the page in its Artifact panel; that is the machine's handler, not this script's concern.
-- Later publishes never reopen the page: it reloads itself on its auto-refresh poll. A failed open is retried on the next publish.
+Its verbs, the one-line JSON answer, the opener fallbacks and `delivery.json` are in [references/deliver.md](references/deliver.md); read it before the first `probe`.
 
 Loops that call these scripts require weed-harness ≥ 3.1 (the version that ships `deliver.py`); when the script is missing, say `weed-harness 3.1 required: deliver.py missing` once and hand over the rendered path.
 
 ## Common data contract
 
-```json
-{
-  "title": "실행 제목, in Korean",
-  "slug": "run-slug",
-  "generated": "2026-09-04",
-  "summary": "2-4 plain-language sentences for someone with zero context, in Korean.",
-  "progress": {
-    "state": "running",
-    "updated": "2026-09-04T10:12:00+09:00",
-    "startedAt": "2026-09-04T09:30:00+09:00",
-    "current": "지금 무엇을 하고 있는지 한 줄",
-    "note": "선택 — 읽는 사람이 알아야 할 한 줄",
-    "blockers": [ { "title": "H004", "reason": "측정 실패", "detail": "bench.py exit 2 — 머지 후 metric이 실행되지 않음" } ]
-  },
-  "outcome": {
-    "baseRef": "2dacebe", "headRef": "3b0523e", "branch": "feature/x",
-    "note": "이 diff가 무엇인지 한 줄 — 생략 가능",
-    "files": [ { "path": "src/foo.ts", "status": "added", "kind": "code", "added": 120, "removed": 0, "note": "이 파일이 하는 일, 한 줄" } ]
-  }
-}
-```
-
-- Everything else in the file belongs to the view (see the loop's own skill for its keys).
-- `progress` is present from the moment the loop is under way until it ends. `state` is `running` / `blocked` / `done`; `updated` is read from the clock (`date -Iseconds`) when you write the file — a stamp typed from memory makes the page's "N분 전 갱신" lie. `startedAt` drives 경과; percent and ETA come from the view.
-- `progress.blockers` is for anything that stops the run and has no node in the view: `title`, a short `reason`, and a `detail` with the specific, checkable fact. "막혔습니다" with no detail is the failure the box exists to prevent.
-- The page polls while `state` is not `done` (and on a gate page with no `progress` yet), skipping the reload while the reader has unsaved edits. `state: "done"` on the final regeneration is what stops it.
-- `outcome` is the final regeneration only, together with `progress.state: "done"` (`render.py` refuses it otherwise). `status` ∈ added / modified / deleted / renamed; `kind` ∈ code / docs (`.md`/`.mdx`/`.txt`/`.rst` and docs directories) / other (lockfiles, generated output, binaries). `added` / `removed` come from `git diff --numstat <baseRef>..<headRef>` — never estimated; a binary gets `0`/`0` and a note. Leave the loop's own bookkeeping (its log folder, `.unlazy/**`, `.autocode/**`) out. `note` is one Korean line per file. Totals are computed in the page.
-- Every human-facing string is Korean; ids and JSON structure stay English.
+`title`, `slug`, `generated`, `summary`, `progress` (state, `updated` from the clock, `startedAt`, `current`, `blockers` with a checkable `detail`) and, on the final regeneration only, `outcome` (files from `git diff --numstat`). The JSON and its rules are in [references/data-contract.md](references/data-contract.md); read it before a loop's first build. Human-facing strings are Korean.
 
 ## The loops' views
 
@@ -81,9 +51,9 @@ Loops that call these scripts require weed-harness ≥ 3.1 (the version that shi
 
 The loop reads only the section its step names. The folder also holds `view.html` and the `validate.py` that `render.py` loads from the view's directory.
 
-## The view interface (for loop authors)
+## The view interface
 
-A view is one file, `views/<loop>/view.html` in this skill, with one `<style>` block and one `<script>` block, each tag at column 0. The script assigns `window.LoopView` with any of: `kind`, `meta(data, ctx)`, `progress(data, ctx) → { percent, remainingMin, count } | null`, `blockers(data, ctx)`, `renderProgress(host, ctx)` (inside the 진행 상황 card), `renderOutcome(host, ctx)` (inside 결과, above the file table), `render(host, ctx)` (the main area), `hasUnsavedEdits()`. `ctx` carries the data and the shell's helpers (`el`, `bar`, `stat`, `section`, `kvRow`, `modal`, `clickable`, `shortRef`, time formatters, `prefs`/`setPref`). A `validate.py` next to the view exposes `validate(data) → [errors]`. The shell's CSS classes (`.flow`, `.wcol`, `.tnode`, `.badge`, `.stat`, `.panel`, `.kv`) are the component set; a view adds only what the shell lacks. Read `assets/shell.html`'s header comment and the existing views before writing a new one. `tests/test_deliver.py` runs `deliver.py` against a fake opener — run it after touching the script.
+Writing a new loop view: read [references/view-interface.md](references/view-interface.md).
 
 ## Red flags
 

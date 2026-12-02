@@ -29,7 +29,10 @@ ticket's commands once on HEAD.
 
 ## QA and review, in parallel on the other family
 
-On that verified, committed HEAD start both gates at once, as two background
+Before each cycle run pstack `no-comments` over `<baseline>..HEAD` (`/pstack:no-comments`;
+Codex `$pstack:no-comments`), apply its accepted findings, commit, and re-run the
+verification commands; pstack missing → say `no-comments: skipped — pstack
+missing` once. On that verified, committed HEAD start both gates at once, as two background
 runs launched together, each writing its own files:
 
 - `$qa-gate` — its QA author is the route `gate-route.mjs --role qa-author`

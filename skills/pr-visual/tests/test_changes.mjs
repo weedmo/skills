@@ -69,6 +69,27 @@ test('record.mjs videos are inlined into the same page', () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('statecharts render beside each other with the rule table', () => {
+  const { dir, base, out } = repo();
+  try {
+    const states = { as_is: 'stateDiagram-v2\n  [*] --> Paying\n  Paying --> Paid: you pay twice', to_be: 'stateDiagram-v2\n  [*] --> Paying\n  Paying --> Paid: you pay',
+      rules: [{ rule: '한 주문은 한 번만 결제된다', as_is: '깨짐: 결제 중 재시도 → 이중 결제', to_be: '지킴' }] };
+    writeFileSync(join(out, 'changes.json'), JSON.stringify({ ...doc, diagrams: undefined, states }));
+    const html = readFileSync(build({ outDir: out, base, root: dir }).file, 'utf8');
+    assert.match(html, /<h2>상태 전이<\/h2>/);
+    assert.doesNotMatch(html, /<h2>흐름<\/h2>/, 'no flow section without flow diagrams');
+    assert.equal(html.match(/mermaid\.esm/g).length, 1, 'mermaid loads once');
+    assert.ok(html.includes('you pay twice') && html.includes('이중 결제'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('statecharts need both sides as stateDiagram text and complete rules', () => {
+  assert.match(validate({ ...doc, states: { as_is: 'stateDiagram-v2', to_be: 'flowchart LR' } }).join(), /states\.to_be/);
+  assert.match(validate({ ...doc, states: { as_is: 'stateDiagram-v2', to_be: 'stateDiagram-v2', rules: [{ rule: 'r' }] } }).join(), /states\.rules/);
+  assert.deepEqual(validate({ ...doc, states: { as_is: 'stateDiagram-v2', to_be: 'stateDiagram-v2' } }), []);
+  assert.deepEqual(validate({ ...doc, states: { as_is: '---\ntitle: 결제\n---\nstateDiagram-v2', to_be: 'stateDiagram-v2' } }), [], 'pstack front matter is accepted');
+});
+
 test('policy descriptions require both sides, ordinary changes need prose', () => {
   assert.match(validate({ title: 't', points: [{title: 'p', before: 'old'}] }).join(), /before and after/);
   assert.match(validate({ title: 't', points: [{title: 'p'}] }).join(), /change description/);

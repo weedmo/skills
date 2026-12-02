@@ -14,6 +14,9 @@
 #    codex plugins are NOT installed natively.
 #  - unlazy (npx skills): ensure the loops' gate skill is present; update it
 #    at most once a day.
+#  - pstack (claude / codex): update it at most once a day when installed
+#    (third-party marketplaces do not auto-update). Installing is the repo
+#    installer's job.
 # Must never break session startup: all failures are swallowed, always exit 0.
 set +e
 
@@ -53,6 +56,23 @@ fi
 
 # --- superpowers plugin: best-effort update (no-op if command unsupported) ---
 command -v claude >/dev/null 2>&1 && claude plugin update superpowers@claude-plugins-official >/dev/null 2>&1
+
+# --- pstack: matt-fix, the loops' no-comments pass and pr-visual statecharts ---
+# One stamp per host, written only when both the refresh and the update succeed.
+today="$(date +%Y-%m-%d)"
+mkdir -p "$HOME/.agents"
+stamp="$HOME/.agents/.pstack-claude-update-stamp"
+if [ "$(cat "$stamp" 2>/dev/null)" != "$today" ] && command -v claude >/dev/null 2>&1 && \
+   grep -q 'pstack@pstack-claude' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json" 2>/dev/null; then
+  claude plugin marketplace update pstack-claude >/dev/null 2>&1 && \
+    claude plugin update pstack@pstack-claude >/dev/null 2>&1 && printf '%s\n' "$today" > "$stamp"
+fi
+stamp="$HOME/.agents/.pstack-codex-update-stamp"
+if [ "$(cat "$stamp" 2>/dev/null)" != "$today" ] && command -v codex >/dev/null 2>&1 && \
+   [ -d "${CODEX_HOME:-$HOME/.codex}/plugins/cache/pstack-claude" ]; then
+  codex plugin marketplace upgrade pstack-claude >/dev/null 2>&1 && \
+    codex plugin add pstack@pstack-claude >/dev/null 2>&1 && printf '%s\n' "$today" > "$stamp"
+fi
 
 # --- weed-plugins (claude): keep the marketplace clone + plugin installs current ---
 if command -v claude >/dev/null 2>&1 && [ -d "$HOME/.claude/plugins/marketplaces/weed-plugins" ]; then

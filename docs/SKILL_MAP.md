@@ -31,6 +31,7 @@ As-Is / To-Be visuals.
 | Feature | `matt-design` → `kind: feature` | `matt-auto --spec` (implements in-session; QA ∥ review on Codex) |
 | Performance / Rust | `matt-design` + `rust-rewrite` steps 1–3 → `kind: optimize` | `autocode init --spec` → `run` |
 | Autoresearch | `matt-design` → `kind: research` (fixed evaluation) | `autocode init --spec` → `run` |
+| Bug / codebase improvement | — (one session) | `matt-fix` (`--improve` from `improve-codebase-architecture`): options → pick → fix + tests → pstack `correct` → `no-comments` → `review-gate` |
 
 ---
 

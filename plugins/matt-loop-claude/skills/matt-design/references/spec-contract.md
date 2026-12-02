@@ -32,7 +32,8 @@ artifact: none
   is its benchmark, `guard` its differential harness, `forbidden` the frozen corpus
   and tests. The command is `$autocode init --spec <path>`; confirming this spec
   still does not launch that loop.
-- `artifact`: the design page's delivered route (references/visualize.md), or `none`; no page is required.
+- `artifact`: the HTML plan (`reports/<slug>-plan.html`), or `none` for a brief or
+  when no plan page could be rendered.
 
 Required sections:
 
@@ -40,8 +41,9 @@ Required sections:
 - `## 목표` and `## 비목표`: user outcomes/stories and explicit scope boundaries.
 - `## 확정 구조`: proposed structure while draft, final structure when confirmed;
   interfaces and data ownership, with a small diagram when useful.
-- `## 결정`: stable D-id · question · choice · rationale; distinguish open and
-  proposed answers while drafting. No unresolved blocking decisions in a confirmed spec.
+- `## 결정`: stable D-id · question · choice · rationale · status — `확정` (the user
+  decided), `가정` (the self-grill's recommendation, awaiting confirmation) or `열림`
+  (open). A confirmed spec has only `확정` rows.
 - `## 검토 로그`: questions/critiques, evidence, user corrections, and their effects.
 - `## 수용 기준`: externally observable outcomes the implementation must satisfy.
 - `## 구현 순서`: ordered steps tagged `[deep]` or `[default]`, dependencies, and

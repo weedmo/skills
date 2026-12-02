@@ -26,8 +26,8 @@
     {
       "name": "matt-loop",
       "source": "./plugins/matt-loop-claude",
-      "description": "Collaborative matt-design using Matt Pocock skills; autonomous matt-auto execution from a confirmed spec, verification and independent review. Requires weed-harness 9.0+.",
-      "version": "7.0.1",
+      "description": "Self-grilling matt-design with an HTML plan to confirm; autonomous matt-auto execution from a confirmed spec, verification and independent review. Requires weed-harness 9.2+.",
+      "version": "7.1.0",
       "author": {
         "name": "weedmo"
       },
@@ -42,7 +42,7 @@
       "name": "auto-loop",
       "source": "./plugins/auto-loop-claude",
       "description": "Autonomous loop, Claude Code edition - autocode (hypothesis-driven parallel code improvement) with an Artifact experiment board; kept changes end as one PR. Requires weed-harness 8.0+",
-      "version": "6.0.0",
+      "version": "6.1.0",
       "author": {
         "name": "weedmo"
       },
