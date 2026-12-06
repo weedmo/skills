@@ -37,6 +37,9 @@ Run from the repository root. `<out>` is a new file under `.review/<unit>/`.
 - Codex reviewer (route `family: codex`):
   `codex exec -m <model> -c model_reasoning_effort=<effort> -s read-only -c approval_policy="never" --output-schema <review-gate>/schemas/round.schema.json -o <out>.raw "<prompt>"`
   then wrap: `{"reviewer": {"family":"codex","model":"<model>","effort":"<effort>"}, "findings": <raw.findings>}`.
+  Keep its stderr in `<out>.err`. If the run fails, `node <model-routing>/scripts/codex-budget.mjs record <out>.err <out>.raw`:
+  exit 0 means Codex hit its plan limit (recorded), so route the round again; gate-route
+  now leaves Codex until the window resets.
 - Claude reviewer (route `family: claude`):
   `printf '%s' "<prompt>" | claude -p --model <model> --output-format json --json-schema "$(cat <review-gate>/schemas/round.schema.json)" --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)" > <out>.raw`
   (the prompt goes on stdin: `--allowedTools` is variadic and would swallow a trailing prompt argument),

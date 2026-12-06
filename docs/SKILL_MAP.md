@@ -133,7 +133,8 @@ Long-running delegated loops share one runtime, shipped in **weed-harness** (rep
   reasoning-effort pair per platform (Codex `spawn_agent` by role name — the roles live in
   `~/.codex/agents/*.toml` and also pin tier and verbosity —, Claude Code agents, OpenCode, hc
   agent commands) and the escalation ladder (`matt-deep-max` / `strategist-max` as the one
-  `max` rung)
+  `max` rung); `codex-budget.mjs` takes Codex out of review/QA routes and pr-visual's build
+  while its plan use is at the cap
 - **hc-workers** — how the loops run subagents as Herdr workers on both platforms: hc templates
   generated from the role files, one visible tab per run, file-based reports, a bounded wait loop
 - **loop-gates** — how the loops use the upstream unlazy skill so "done" is a re-verified
