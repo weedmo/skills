@@ -213,7 +213,7 @@
     <div class="prop"><span class="k">🧩 리포 플러그인</span><span class="v">3개 — weed-harness(공통 루프 런타임 + Claude setup) · matt-loop · auto-loop</span></div>
     <div class="prop"><span class="k">🖥️ 로컬 스킬</span><span class="v">현재 1개 활성(<code>graft</code>). 루프 워커 런타임은 herdr <code>hc</code>. 과거 Orca 로컬 스킬 3개는 2026-07-30 머신 스냅샷으로만 기록</span></div>
     <div class="prop"><span class="k">🪝 훅 스크립트</span><span class="v">3개 + <code>hooks.json</code> (<code>hooks/</code>)</span></div>
-    <div class="prop"><span class="k">📅 기준일</span><span class="v">2026-12-06 (weed-harness 9.3.0, herdr hc)</span></div>
+    <div class="prop"><span class="k">📅 기준일</span><span class="v">2026-12-06 (weed-harness 9.4.0, herdr hc)</span></div>
   </div>
 
   <div class="callout">
@@ -314,7 +314,7 @@
   <table>
     <tr><th>훅</th><th>이벤트</th><th>역할</th></tr>
     <tr><td class="name">auto-update.sh</td><td><span class="tag green">SessionStart</span></td>
-      <td>필수 스킬 자동 업데이트 — <code>graft</code> CLI 보장(npm 전역 설치, 하루 한 번 업그레이드), graft MCP 서버를 claude·codex 양쪽에 등록, 현재 레포에 <code>graft/</code> 인덱스가 없으면 백그라운드 빌드, superpowers 플러그인 업데이트(best-effort), weed-plugins 세 플러그인 업데이트, codex 네이티브 설치가 없으면 <code>~/.codex/skills</code>에 공통 런타임과 두 루프 스킬을 재동기화, unlazy 스킬 보장 및 하루 한 번 업데이트, <code>~/.claude/hooks/auto-update.sh</code> 사본을 marketplace 클론 최신본으로 교체(다음 세션부터). 실패해도 세션 시작을 막지 않음.</td></tr>
+      <td>필수 스킬 자동 업데이트 — <code>graft</code> CLI 보장(npm 전역 설치, 하루 한 번 업그레이드), graft MCP 서버를 claude·codex 양쪽에 등록, 현재 레포에 <code>graft/</code> 인덱스가 없으면 백그라운드 빌드, superpowers 플러그인 업데이트(best-effort), weed-plugins 세 플러그인 업데이트, codex 네이티브 설치가 없으면 <code>~/.codex/skills</code>에 공통 런타임과 두 루프 스킬을 재동기화, unlazy 스킬 보장 및 하루 한 번 업데이트, 설치된 pstack을 <code>pstack.lock.json</code> 커밋에 고정(lock이 바뀌면 다시 고정), <code>~/.claude/hooks/auto-update.sh</code> 사본을 marketplace 클론 최신본으로 교체(다음 세션부터). 실패해도 세션 시작을 막지 않음.</td></tr>
     <tr><td class="name">language-rule.sh</td><td><span class="tag blue">UserPromptSubmit</span></td>
       <td>매 프롬프트마다 언어 규칙 리마인더 주입 — 사용자 보고/대화는 한국어, 코드·주석·커밋 메시지는 English.</td></tr>
     <tr><td class="name">hooks.json</td><td><span class="tag gray">플러그인 등록</span></td>
@@ -347,7 +347,7 @@
   </div>
 
   <p class="footer-note">
-    2026-12-06 기준 · <code>weedmo/skills</code> main 브랜치(weed-harness 9.3.0) · OMC / weed-cowork / document-skills / everything-claude-code, Codex 협업 스킬(refine-plan, goal-set, team-*), devlog, type-graph, context-budget, merge-resolve, deploy-verify와 관련 훅들은 정리되어 이 문서에 포함되지 않음. 미사용 플러그인(ouroboros, ralph-loop, mattpocock-skills, code-review, frontend-design)과 로컬 스킬 5개는 사용자 settings.json에서 비활성화됨. 위의 Orca 로컬 스킬 3개는 2026-07-30 머신 스냅샷이며 저장소 스킬이 아님.
+    2026-12-06 기준 · <code>weedmo/skills</code> main 브랜치(weed-harness 9.4.0) · OMC / weed-cowork / document-skills / everything-claude-code, Codex 협업 스킬(refine-plan, goal-set, team-*), devlog, type-graph, context-budget, merge-resolve, deploy-verify와 관련 훅들은 정리되어 이 문서에 포함되지 않음. 미사용 플러그인(ouroboros, ralph-loop, mattpocock-skills, code-review, frontend-design)과 로컬 스킬 5개는 사용자 settings.json에서 비활성화됨. 위의 Orca 로컬 스킬 3개는 2026-07-30 머신 스냅샷이며 저장소 스킬이 아님.
   </p>
 </div>
 

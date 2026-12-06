@@ -43,3 +43,21 @@ pstack의 세 스킬을 loop의 정해진 자리에 끼운다. vendored Matt 스
 1. `npm test` 통과. `matt-fix/SKILL.md`가 두 에디션에서 같지 않으면 `check-words`가 실패한다.
 2. `changes.json`의 `states`(As-Is / To-Be `stateDiagram`, 규칙 표)가 페이지의 "상태 전이" 절로 그려지고, 한쪽이 빠지거나 `stateDiagram`이 아니면 검증 오류다.
 3. `install.mjs --dry-run`이 Claude Code·Codex에 pstack 설치 명령과 `session hook: off` 기록을 보여 주고, 이미 `session hook:` 줄이 있는 sheet는 건드리지 않는다.
+
+## 버전 고정 (2026-12-06, weed-harness 9.4.0)
+
+pstack은 hook까지 배포하는 서드파티 플러그인이라, 매일 upstream main을 따라가던 자동 업데이트를
+없애고 검토한 커밋 하나에 고정한다.
+
+| ID | 질문 | 선택 | 근거 |
+|---|---|---|---|
+| D7 | 고정 위치 | 저장소 루트 `pstack.lock.json` (`repo`, 40자 `commit`, `version`) | 설치기·hook·workflow가 같은 파일을 읽는다 |
+| D8 | Claude Code 고정 | `claude plugin marketplace add michael-denyer/pstack-claude@<sha>` | [Marketplace reference](https://code.claude.com/docs/en/plugins/marketplace-reference.md): `ref`에 전체 SHA를 두면 갱신·자동 업데이트가 그 커밋을 벗어나지 않는다(v2.1.324+). 2.1.337에서 확인 |
+| D9 | Codex 고정 | `codex plugin marketplace add michael-denyer/pstack-claude --ref <sha>` | 공식 문서에는 없고, codex-rs 소스(`marketplace_upgrade/git.rs`: 전체 SHA ref는 원격 조회 없이 그대로 사용)와 Codex 0.174.0 실행으로 확인 |
+| D10 | 이미 설치된 pstack | 설치기와 SessionStart hook이 설치된 ref가 lock과 다르면 marketplace를 지우고 고정 SHA로 다시 추가·설치 | 같은 이름으로 다른 source를 추가하면 Claude Code가 거절한다. 중간에 실패하면 `~/.agents/.pstack-*-repin` 표시로 다음 세션에 재시도 |
+| D11 | 업데이트 경로 | 주 1회 `sync-pstack.yml`이 upstream main으로 lock을 올리는 PR(`chore/pstack-lock`)을 연다. 본문에 compare 링크, hook·agent 변경 파일, 안전 스캔 결과 | 사람이 읽고 머지해야 설치본이 움직인다. `GITHUB_TOKEN` PR이라 Test workflow는 돌지 않고, job 안에서 `npm test`를 돌린다 |
+
+수용 기준:
+
+4. `install.mjs --dry-run`이 고정 SHA를 포함한 설치 명령을 보이고, 고정되지 않은 기존 설치에는 remove → add@sha → install을 보인다.
+5. hook을 두 번 돌려도 두 번째는 아무것도 하지 않는다(설치 ref가 이미 lock과 같음).

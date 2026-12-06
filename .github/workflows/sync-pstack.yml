@@ -1,0 +1,86 @@
+name: Propose pstack lock bump
+# pstack is pinned to the commit in pstack.lock.json (install.mjs and the
+# SessionStart hook pin both Claude Code and Codex to it). Once a week this
+# opens a PR that moves the lock to upstream main, so every pstack change —
+# hooks included — is read before it reaches an install.
+on:
+  schedule:
+    - cron: '23 0 * * 1' # Mondays 09:23 KST
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compare the lock with upstream main
+        id: up
+        run: |
+          REPO=$(jq -r .repo pstack.lock.json)
+          OLD=$(jq -r .commit pstack.lock.json)
+          git clone -q --filter=blob:none "https://github.com/$REPO.git" /tmp/pstack
+          NEW=$(git -C /tmp/pstack rev-parse HEAD)
+          echo "repo=$REPO" >> "$GITHUB_OUTPUT"
+          echo "old=$OLD" >> "$GITHUB_OUTPUT"
+          echo "new=$NEW" >> "$GITHUB_OUTPUT"
+          if [ "$NEW" = "$OLD" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "pstack lock is current ($OLD)"
+            exit 0
+          fi
+          VER=$(jq -r '.plugins[] | select(.name == "pstack") | .version' /tmp/pstack/.claude-plugin/marketplace.json)
+          jq --arg c "$NEW" --arg v "$VER" '.commit = $c | .version = $v' pstack.lock.json > /tmp/lock.json
+          mv /tmp/lock.json pstack.lock.json
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: npm test and the skill safety scan of the new pstack
+        if: steps.up.outputs.changed == 'true'
+        run: |
+          npm test
+          # Listed in the PR for the reviewer; a describing sentence can match, so it does not block.
+          node scripts/scan-skills.mjs /tmp/pstack/plugins/pstack > /tmp/scan.txt 2>&1 || true
+      - name: Open or refresh the PR
+        if: steps.up.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ steps.up.outputs.repo }}
+          OLD: ${{ steps.up.outputs.old }}
+          NEW: ${{ steps.up.outputs.new }}
+          VER: ${{ steps.up.outputs.version }}
+        run: |
+          BRANCH="chore/pstack-lock"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add pstack.lock.json
+          git commit -m "chore(pstack): pin pstack ${VER} (${NEW:0:12})"
+          git push -f origin "$BRANCH"
+          {
+            echo "Moves the pstack pin from \`${OLD:0:12}\` to \`${NEW:0:12}\` (pstack ${VER})."
+            echo
+            echo "Compare: https://github.com/${REPO}/compare/${OLD}...${NEW}"
+            echo
+            echo "Commits: $(git -C /tmp/pstack rev-list --count "${OLD}..${NEW}" 2>/dev/null || echo '?')"
+            echo
+            echo "Hook and agent changes (read these first):"
+            echo '```'
+            git -C /tmp/pstack diff --stat "${OLD}" "${NEW}" -- plugins/pstack/hooks plugins/pstack/hooks.json plugins/pstack/agents .claude-plugin 2>/dev/null | tail -20 || true
+            echo '```'
+            echo
+            echo "Skill safety scan of the new pstack (informational):"
+            echo '```'
+            cat /tmp/scan.txt
+            echo '```'
+            echo
+            echo "Merging updates installs at the next Claude Code session start (hooks/auto-update.sh re-pins Claude Code and Codex). This PR was opened with GITHUB_TOKEN, so the Test workflow does not run on it; npm test ran in this job."
+          } > /tmp/body.md
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number -q '.[].number')" ]; then
+            gh pr edit "$BRANCH" --title "chore(pstack): pin pstack ${VER} (${NEW:0:12})" --body-file /tmp/body.md
+          elif ! gh pr create --head "$BRANCH" --base main --title "chore(pstack): pin pstack ${VER} (${NEW:0:12})" --body-file /tmp/body.md; then
+            echo "::warning::Could not open the PR (Settings > Actions > General: allow GitHub Actions to create pull requests). Branch $BRANCH is pushed: https://github.com/${{ github.repository }}/compare/main...$BRANCH"
+          fi
