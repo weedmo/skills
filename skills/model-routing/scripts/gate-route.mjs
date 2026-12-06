@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { budgetStatus } from './grok.mjs';
+import { budgetStatus as codexBudget } from './codex-budget.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const TABLE_PATH = join(here, '..', 'references', 'gate-routes.json');
@@ -67,13 +68,21 @@ function pick(table, family, tier) {
   return { family, tier, model: row.model, effort: row.effort ?? null, agent: row.agent ?? null };
 }
 
-// input: {role, writer, host, deep, files, triageConflict, available, grok: {ok, reason}}
+// input: {role, writer, host, deep, files, triageConflict, available, grok: {ok, reason}, codex: {ok, reason}}
 export function route(input, table = loadTable()) {
   const { role, writer = 'unknown', deep = false, files = [], triageConflict = false } = input;
-  const available = input.available ?? Object.keys(table.families);
+  let available = input.available ?? Object.keys(table.families);
   if (!ROLES.includes(role)) throw new Error(`role must be one of ${ROLES.join(', ')}`);
   if (!WRITERS.includes(writer)) throw new Error(`writer must be one of ${WRITERS.join(', ')}`);
   const reasons = [];
+  // Codex near its plan cap: spawned review/QA work leaves Codex while another CLI can
+  // take it (the usual fallbacks then apply). Lookups run on the session's own host.
+  if (role !== 'lookup' && input.codex && !input.codex.ok && available.includes('codex')) {
+    if (available.some(f => f !== 'codex' && f !== 'grok')) {
+      available = available.filter(f => f !== 'codex');
+      reasons.push(`codex skipped: ${input.codex.reason}`);
+    } else reasons.push(`codex near cap but the only reviewer CLI: ${input.codex.reason}`);
+  }
   const grok = grokFirst({ ...input, role, writer }, table, available);
   if (grok.reason) reasons.push(grok.reason);
   const rest = available.filter(f => f !== 'grok');
@@ -165,6 +174,7 @@ function parseArgs(argv) {
     else if (k === '--triage') a.triage = v();
     else if (k === '--available') a.available = v().split(',').filter(Boolean);
     else if (k === '--no-grok') a.noGrok = true;
+    else if (k === '--no-codex-budget') a.noCodexBudget = true;
     else if (k === '--help' || k === '-h') a.help = true;
     else throw new Error(`unknown argument ${k}`);
   }
@@ -172,10 +182,11 @@ function parseArgs(argv) {
 }
 
 const USAGE = `usage: gate-route.mjs --role qa-author|qa-rerun|qa-triage|review --writer claude|codex|grok|mixed|unknown
-         [--deep] [--base <ref> | --files a,b] [--triage <triage-n.json>] [--available claude,codex,grok] [--no-grok]
+         [--deep] [--base <ref> | --files a,b] [--triage <triage-n.json>] [--available claude,codex,grok] [--no-grok] [--no-codex-budget]
        gate-route.mjs --role lookup [--host claude|codex] [--available …] [--no-grok]
 Prints the route as JSON. Never calls the network; Grok's weekly use comes from local
-session files (grok.mjs status). --no-grok skips Grok for lookup and qa-triage.`;
+session files (grok.mjs status); Codex's plan use from local Codex rollouts (codex-budget.mjs
+status). --no-grok skips Grok for lookup and qa-triage; --no-codex-budget ignores the Codex cap.`;
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   try {
@@ -190,7 +201,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     }
     const out = route({ role: a.role, writer: a.writer, host: a.host, deep: a.deep, files,
       triageConflict: triageConflict(a.triage), available: a.available ?? detectAvailable(table),
-      grok: a.noGrok ? { ok: false, reason: '--no-grok' } : budgetStatus({ table }) }, table);
+      grok: a.noGrok ? { ok: false, reason: '--no-grok' } : budgetStatus({ table }),
+      codex: a.noCodexBudget ? { ok: true, reason: '--no-codex-budget' } : codexBudget({ table }) }, table);
     console.log(JSON.stringify(out, null, 2));
   } catch (e) {
     console.error(`gate-route: ${e.message}\n${USAGE}`);

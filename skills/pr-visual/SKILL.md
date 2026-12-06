@@ -25,7 +25,9 @@ Keep `.pr-visual/` out of git with `.git/info/exclude`.
 
 ## Who makes it
 
-One headless Codex run builds the page, on either host; the loop's main session only
+When `<model-routing>/scripts/codex-budget.mjs status` says `ok: false`, skip the run:
+the main session writes `section.md` as text only and says `pr-visual: text-only (codex
+near cap)`. Otherwise one headless Codex run builds the page, on either host; the loop's main session only
 shows it and puts the text section in the PR body (purpose-loops D10). Recording logs,
 code excerpts and diagram drafts stay out of the main session's context. From the
 repository root (the Standard pair from model routing; `<host>` is the main session's,

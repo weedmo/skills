@@ -70,6 +70,12 @@
     "window_days": 7,
     "pause_hours_after_limit": 24
   },
+  "codex_budget": {
+    "comment": "Codex plan use from the newest rate-limit snapshot in local Codex session rollouts (codex-budget.mjs). At or above cap_pct on a live window, or after a recorded usage-limit error, review and QA routes leave Codex (a same-family fresh-context reviewer when Claude is the only other CLI) and pr-visual goes text-only. A limit hit below 100% scales the cap to that learned ceiling.",
+    "cap_pct": 90,
+    "window_days": 7,
+    "pause_hours_after_limit": 5
+  },
   "security_globs": [
     "**/auth/**",
     "**/*oauth*",

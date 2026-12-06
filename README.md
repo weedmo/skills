@@ -26,9 +26,9 @@ and keeps pstack on the locked commit; a weekly
 `html-plan` is vendored unchanged from
 [plannotator/effective-html](https://github.com/plannotator/effective-html) (MIT).
 
-## Architecture — weed-harness 9.4.1
+## Architecture — weed-harness 9.5.0
 
-Snapshot: weed-harness 9.4.1 (2026-12-06).
+Snapshot: weed-harness 9.5.0 (2026-12-06).
 The diagram and counts below describe that release; they are not live status indicators.
 
 [![weed-harness architecture: two editions per loop share one view, rendered by the common runtime](docs/architecture.svg)](docs/architecture.svg)
@@ -131,14 +131,14 @@ synced tree before it pushes, because a push made with `GITHUB_TOKEN` does not s
 
 | Skill / read chain | Words | Cap |
 |--------------------|------:|----:|
-| `model-routing` · `loop-gates` | 617 · 697 | 700 · 700 |
-| `loop-report` · `pr-visual` · `matt-design` | 822 · 899 · 800 | 900 · 950 · 900 |
+| `model-routing` · `loop-gates` | 646 · 697 | 700 · 700 |
+| `loop-report` · `pr-visual` · `matt-design` | 822 · 924 · 800 | 900 · 950 · 900 |
 | Claude / Codex `matt-auto` | 1,355 / 1,445 | 1,500 / 1,600 |
 | Claude `pr-babysit` | 1,100 | 1,100 |
 | Claude / Codex `autocode` SKILL.md | 638 / 652 | 750 |
 | `autocode` run (SKILL + `run.md`), Claude / Codex | 3,535 / 3,552 | 3,650 |
 | `autocode` init (SKILL + `init.md`), Claude / Codex | 1,344 / 1,358 | 1,450 |
-| Codex matt-auto read chain | 4,417 | 4,600 |
+| Codex matt-auto read chain | 4,446 | 4,600 |
 
 Counts come from [`scripts/check-words.mjs`](scripts/check-words.mjs), using
 whitespace-separated words. The chain includes Codex `matt-auto`, its
