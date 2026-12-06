@@ -33,14 +33,16 @@ repository root (the Standard pair from model routing; `<host>` is the main sess
 
 ```
 codex exec -m gpt-6.2-sol -c model_reasoning_effort=low -s workspace-write \
-  -c sandbox_workspace_write.network_access=true -o .pr-visual/<unit>/codex.md \
+  -c sandbox_workspace_write.network_access=true -c approval_policy="never" \
+  -o .pr-visual/<unit>/codex.md \
   "Follow <pr-visual>/SKILL.md and references/codex-run.md for base <base>, unit <unit>, spec <spec or none>,
    host <host>. Build .pr-visual/<unit>/changes.html and write the PR text to
    .pr-visual/<unit>/section.md. Do not commit, push, or open a PR." < /dev/null
 ```
 
 `< /dev/null` matters: with an open stdin `codex exec` waits for more input and never
-starts. Measured 2026-11-26 on a two-commit web fixture: about 70 s and 36k tokens for
+starts. Since Codex 0.174 exec follows the user's approvals and rejects any that
+need a human, hence `approval_policy="never"`; the sandbox still bounds the run. Measured 2026-11-26 on a two-commit web fixture: about 70 s and 36k tokens for
 two recordings, two diagrams and the section.
 
 After the build, the main session publishes the finished page for the intended reviewers.

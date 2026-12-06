@@ -140,7 +140,8 @@ Long-running delegated loops share one runtime, shipped in **weed-harness** (rep
   ledger, not a report
 - **review-gate** — cross-model review node: one reviewer from the writer's other family (Codex, or Claude for Codex-written code) reviews on the route
   `model-routing/scripts/gate-route.mjs` returns, findings and triage as JSON under `.review/`,
-  a verdict that counts only for the reviewed HEAD
+  a verdict that counts only for the reviewed HEAD; the reviewer gets the repo rules
+  (`REVIEW.md`, `AGENTS.md`, `CLAUDE.md`, …) as they are at the base (`scripts/rules.mjs`)
 - **qa-gate** — behavioural QA node: acceptance criteria as re-runnable scenario scripts against
   the running app, evidence under `.qa/`, judged criteria as manual gates
 - **pr-visual** — As-Is / To-Be change-point page before every loop PR, built by Codex: change points
