@@ -153,7 +153,8 @@ elif 'SessionStart' in hooks and groups:
     local abs_script_path="${USER_HOME}/.claude/hooks/${script}"
     local plugin_script="${PLUGIN_ROOT}/hooks/${script}"
 
-    if [ ! -f "$abs_script_path" ] && [ -f "$plugin_script" ]; then
+    # Refresh a stale copy too: the scripts are weed-harness's own.
+    if [ -f "$plugin_script" ] && ! cmp -s "$plugin_script" "$abs_script_path" 2>/dev/null; then
       mkdir -p "$(dirname "$abs_script_path")"
       cp "$plugin_script" "$abs_script_path"
       chmod +x "$abs_script_path"

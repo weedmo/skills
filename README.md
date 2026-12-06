@@ -24,9 +24,9 @@ plugins up to date once present. pstack supplies `correct` and `no-comments` to
 `html-plan` is vendored unchanged from
 [plannotator/effective-html](https://github.com/plannotator/effective-html) (MIT).
 
-## Architecture — weed-harness 9.2.2
+## Architecture — weed-harness 9.2.3
 
-Snapshot: weed-harness 9.2.2 (2026-12-06).
+Snapshot: weed-harness 9.2.3 (2026-12-06).
 The diagram and counts below describe that release; they are not live status indicators.
 
 [![weed-harness architecture: two editions per loop share one view, rendered by the common runtime](docs/architecture.svg)](docs/architecture.svg)
@@ -86,7 +86,7 @@ skills/                               # repository root = weed-harness plugin
 │   ├── matt-loop-codex/               # Codex orchestration + native manifest
 │   ├── auto-loop-claude/              # Claude experiments + native manifest
 │   └── auto-loop-codex/               # Codex experiments + native manifest
-├── bin/                              # installer, version and word-budget checks
+├── scripts/                          # installer, checks (versions, words, removed names), skill safety scan, worktree-spawn
 ├── hooks/                            # Claude SessionStart update hook + the mod (register.tsx)
 ├── types/index.d.ts                  # the mod's $.state contract
 ├── commands/release.md               # release procedure
@@ -100,7 +100,7 @@ runtime files and the appropriate loop edition; they are not three runtime copie
 ### 4. Distribution and updates
 
 Two channels deliver the same source: native Claude/Codex marketplaces install
-plugin packages; [`bin/install.mjs`](bin/install.mjs) copies selected skill
+plugin packages; [`scripts/install.mjs`](scripts/install.mjs) copies selected skill
 packs into the [six platform directories listed below](#where-skills-are-installed).
 Choose one channel per platform to avoid duplicate discovery.
 
@@ -119,7 +119,7 @@ both matt-loop editions; subsequent local updates bring those changes down.
 Run `npm test` before committing a release. At this snapshot it checks plugin
 version agreement, skill word budgets, removed skill/agent names staying out of live files,
 the skill safety scan of the vendored Matt Pocock skills
-([`bin/scan-skills.mjs`](bin/scan-skills.mjs): remote scripts piped into a shell, uploads to
+([`scripts/scan-skills.mjs`](scripts/scan-skills.mjs): remote scripts piped into a shell, uploads to
 outside hosts, instructions to switch off safety checks), read-only design decisions, and
 delivery behavior against a fake opener. [Push/PR CI](.github/workflows/test.yml) runs the
 same `npm test`, then the view render fixture and strict YAML frontmatter. The daily
@@ -137,7 +137,7 @@ synced tree before it pushes, because a push made with `GITHUB_TOKEN` does not s
 | `autocode` init (SKILL + `init.md`), Claude / Codex | 1,344 / 1,358 | 1,450 |
 | Codex matt-auto read chain | 4,417 | 4,600 |
 
-Counts come from [`bin/check-words.mjs`](bin/check-words.mjs), using
+Counts come from [`scripts/check-words.mjs`](scripts/check-words.mjs), using
 whitespace-separated words. The chain includes Codex `matt-auto`, its
 [`execution-core.md`](plugins/matt-loop-codex/skills/matt-auto/references/execution-core.md),
 `loop-report`, `model-routing`, and `loop-gates`. Long skills keep in `SKILL.md`
@@ -149,7 +149,7 @@ these budgets; lower a cap when a change earns it, never raise one.
 The [release procedure](commands/release.md) synchronizes four runtime version
 files: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`,
 `.claude-plugin/marketplace.json` (root and runtime entry), and `package.json`.
-At this revision, [`check-versions.mjs`](bin/check-versions.mjs) checks the
+At this revision, [`check-versions.mjs`](scripts/check-versions.mjs) checks the
 plugin manifests and Claude marketplace entries, **but does not check
 `package.json`**. Keep that release requirement distinct from automated coverage.
 
