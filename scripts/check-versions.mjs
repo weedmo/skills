@@ -39,4 +39,49 @@ for (const [plugin, rows] of Object.entries(seen)) {
   console.error(`  ✗ ${plugin} disagrees:`);
   for (const r of rows) console.error(`      ${r.version}  ${r.file}`);
 }
+
+// A loop's Claude manifest declares its weed-harness range in `dependencies`
+// (Claude Code checks it at load; Codex manifests have no such field). Every
+// "weed-harness X.Y+" sentence shipped for that loop must name the range's floor,
+// and the current weed-harness must satisfy the range.
+const harness = read(".claude-plugin/plugin.json").version;
+const num = (v) => v.split(".").map(Number);
+const cmp = (a, b) => { for (let i = 0; i < 3; i++) { const d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; };
+export function rangeFloor(range) {
+  const m = /^(\^|>=)\s*(\d+)\.(\d+)(?:\.(\d+))?$/.exec(range);
+  if (!m) return null;
+  return { op: m[1], floor: `${m[2]}.${m[3]}`, min: [+m[2], +m[3], +(m[4] || 0)] };
+}
+const satisfies = (version, r) => cmp(num(version), r.min) >= 0 && (r.op !== "^" || num(version)[0] === r.min[0]);
+const textFiles = (dir) => fs.readdirSync(path.join(root, dir), { recursive: true })
+  .filter((f) => /\.(md|json)$/.test(f)).map((f) => path.join(dir, f));
+for (const dir of fs.readdirSync(path.join(root, "plugins")).filter((d) => d.endsWith("-claude"))) {
+  const manifest = path.join("plugins", dir, ".claude-plugin/plugin.json");
+  const m = read(manifest);
+  const dep = (m.dependencies || []).find((d) => typeof d === "object" && d.name === "weed-harness");
+  if (!dep) {
+    bad++;
+    console.error(`  ✗ ${manifest} declares no weed-harness dependency`);
+    continue;
+  }
+  const r = rangeFloor(dep.version);
+  if (!r) {
+    bad++;
+    console.error(`  ✗ ${manifest}: weed-harness range "${dep.version}" is not ^X.Y or >=X.Y`);
+    continue;
+  }
+  const loop = m.name;
+  const files = [...textFiles(path.join("plugins", dir)), ...textFiles(path.join("plugins", dir.replace(/-claude$/, "-codex")))];
+  const texts = files.map((f) => [f, fs.readFileSync(path.join(root, f), "utf8")]);
+  texts.push([".claude-plugin/marketplace.json (entry)", market.plugins.find((p) => p.name === loop)?.description || ""]);
+  texts.push(["README.md (table row)", (fs.readFileSync(path.join(root, "README.md"), "utf8").match(new RegExp(`^\\| \`${loop}\` \\|.*$`, "m")) || [""])[0]]);
+  const wrong = [];
+  for (const [f, t] of texts) for (const [, v] of t.matchAll(/weed-harness (\d+\.\d+)\+/g)) if (v !== r.floor) wrong.push(`${f} says ${v}+`);
+  if (!satisfies(harness, r)) wrong.push(`weed-harness ${harness} is outside ${dep.version}`);
+  if (wrong.length) {
+    bad++;
+    console.error(`  ✗ ${loop} requires weed-harness ${dep.version}:`);
+    for (const w of wrong) console.error(`      ${w}`);
+  } else console.log(`  ✓ ${loop} requires weed-harness ${dep.version} (text says ${r.floor}+; ${harness} satisfies it)`);
+}
 process.exit(bad ? 1 : 0);

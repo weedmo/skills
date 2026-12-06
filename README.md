@@ -26,9 +26,9 @@ and keeps pstack on the locked commit; a weekly
 `html-plan` is vendored unchanged from
 [plannotator/effective-html](https://github.com/plannotator/effective-html) (MIT).
 
-## Architecture — weed-harness 9.4.0
+## Architecture — weed-harness 9.4.1
 
-Snapshot: weed-harness 9.4.0 (2026-12-06).
+Snapshot: weed-harness 9.4.1 (2026-12-06).
 The diagram and counts below describe that release; they are not live status indicators.
 
 [![weed-harness architecture: two editions per loop share one view, rendered by the common runtime](docs/architecture.svg)](docs/architecture.svg)
@@ -155,6 +155,10 @@ files: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`,
 At this revision, [`check-versions.mjs`](scripts/check-versions.mjs) checks the
 plugin manifests and Claude marketplace entries, **but does not check
 `package.json`**. Keep that release requirement distinct from automated coverage.
+It also checks each loop's declared weed-harness dependency (Claude manifest
+`dependencies`: matt-loop `^9.2`, auto-loop `>=8.0`) against every "weed-harness X.Y+"
+sentence shipped for that loop and against the current weed-harness version. Codex
+plugin manifests have no dependency field, so there the sentence is the only notice.
 
 ## Install (recommended): npx installer
 
@@ -214,6 +218,10 @@ Every plugin is also installable through each CLI's own plugin system.
 /plugin install matt-loop@weed-plugins      # optional
 /plugin install auto-loop@weed-plugins      # optional
 ```
+
+Installing matt-loop or auto-loop in Claude Code also installs weed-harness as a
+declared dependency, and Claude Code disables the loop while the installed
+weed-harness is outside its range.
 
 Or via CLI: `claude plugin marketplace add https://github.com/weedmo/skills.git`
 then `claude plugin install <name>@weed-plugins`.
