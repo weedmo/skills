@@ -167,8 +167,9 @@ On top of it, two loops with different graphs:
   `matt-auto/references/execution-core.md`); **pr-babysit** shepherds one open PR without merging and
   resolves an active merge/rebase (`references/merge-conflicts.md`)
 - **auto-loop** (`plugins/auto-loop-claude/skills/` on Claude Code, `plugins/auto-loop-codex/skills/` elsewhere): **autocode** runs a hypothesis-driven parallel
-  improvement loop (`init --spec` replaces its interview with a matt-design spec), publishing its
-  experiment board through loop-report and ending in a PR of the kept changes (one squash
+  improvement loop (`init --spec` replaces its interview with a matt-design spec; each experiment
+  gets a fixed `experiment_minutes`), publishing its experiment board (expected vs actual delta,
+  prediction hit rate) through loop-report and ending in a PR of the kept changes (one squash
   commit each, on a worktree branch; `run --pr <base>` / `--no-pr`)
 - **graft** (`graft mcp`, registered in `~/.codex/config.toml` by `auto-update.sh`) stays a standalone install
 

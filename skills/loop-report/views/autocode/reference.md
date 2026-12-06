@@ -22,6 +22,7 @@ confirmed `--spec` nothing is asked: spec keys fill their fields, the rest take 
 | `max_experiments` | "Maximum number of experiments? (0 = unlimited)" | N or 20 | — |
 | `performance_target` | "Target metric value for early termination?" | none | metric.target |
 | `parallel` | "How many experiments may run concurrently? (1–4)" | 2 | — |
+| `experiment_minutes` | "Minutes one experimenter gets to implement and commit, guard included?" | 60 | — |
 | `pr_base` | "Which branch should the PR of kept changes target? (none = no PR)" | current branch | — |
 
 Follow-ups: a directory target → "Any hot-path files inside it?"; scope ≥ module → "Must public
@@ -63,6 +64,7 @@ spec: {confirmed spec path|null}
 - **max_experiments**: {N} (0 = unlimited)
 - **performance_target**: {value|null}
 - **parallel**: {1-4}
+- **experiment_minutes**: {N} (per experiment, dispatch → result file)
 - **pr_base**: {branch|none}
 
 ## Routing
@@ -114,6 +116,7 @@ spec: {confirmed spec path|null}
   "claim": "Per-request JSON schema compilation dominates p95; caching the compiled validator removes it.",
   "experiment": "Memoize compileSchema() by schema identity in src/validate.ts; public API unchanged.",
   "expected_delta": "-15% to -25% p95_latency_ms",
+  "expected_pct": -20,
   "touches": ["src/validate.ts"],
   "depends_on": [],
   "difficulty": "default",
@@ -125,6 +128,9 @@ spec: {confirmed spec path|null}
 ```
 
 `status` moves `pending → running → measured → keep | discard | crash | conflict | interaction | cancelled`.
+`expected_pct` is the one signed percent the strategist bets on (same sign convention as the
+measured `delta`); `expected_delta` stays the readable range. The pair is what the prediction
+score in § results.tsv compares against.
 
 ## Strategist reply (3C)
 
@@ -153,7 +159,10 @@ Include verbatim in the strategist's first prompt:
 > Pre-commit `if_confirmed` and `if_refuted`: the concrete next hypotheses or cancellations each
 > outcome implies. When the coordinator sends you a result, reply with a frontier delta
 > (`add`, `cancel`, `reprioritize`, `escalate`, `note`) — not a new plan. Respect
-> `forbidden_zones`, `scope`, and `immutable_constraints`. If the current framing is spent, set
+> `forbidden_zones`, `scope`, and `immutable_constraints`. Each experiment gets
+> {experiment_minutes} minutes to implement and pass the guard; size hypotheses to fit, and split
+> one that would not. Give `expected_pct` as the single signed percent you expect; your hit rate
+> is on the board. If the current framing is spent, set
 > `escalate: true` and say why instead of producing variations of refuted ideas.
 
 ## Experimenter prompt (3D-1)
@@ -167,7 +176,9 @@ Include verbatim in the strategist's first prompt:
 > checkout with `{ "status": "implemented" | "crash" | "beyond_scope", "commit": "<sha>",
 > "summary": "<what changed>", "observations": "<anything the strategist should know>",
 > "obstacle": "<only for crash/beyond_scope>" }`. Do **not** run the metric command; the
-> coordinator measures. Do not merge, do not touch other worktrees, do not install hooks.
+> coordinator measures. Do not merge, do not touch other worktrees, do not install hooks. You
+> have {experiment_minutes} minutes from now; if the change cannot pass the guard by then, write
+> the result file with `crash` and obstacle `out of time` instead of continuing.
 
 For an hc worker, append the lifecycle lines (report and ask with
 `hc send <coordinator terminal>`).
@@ -190,12 +201,29 @@ The subject is `perf(H{id}): ` + the claim's action in one line; the body is the
 the experimenter's commit could not know. `metric` is best-before → measured-after on the
 squashed tree (the re-measure, not the worktree number).
 
+## results.tsv (3D-3)
+
+Tab-separated, append-only, one row per measured or crashed experiment; header written at init:
+
+```
+seq	hypothesis	route	commit	metric	delta	expected_pct	prediction	turns	minutes	status	note
+```
+
+- `delta` — signed percent against `best_metric` at the time; `expected_pct` copied from the
+  hypothesis.
+- `prediction` — `hit` when `delta` has the sign of `expected_pct` and at least half its
+  magnitude, `miss` otherwise; `-` for `crash` or a hypothesis without `expected_pct`.
+- `turns` — the experimenter's tool-call count when the platform's completion report carries
+  one, else `-`. Never estimated.
+- `minutes` — `dispatched_at` to the result file, one decimal (measurement excluded).
+
 ## Result message (3D-4)
 
 One message per measured result, to the same strategist conversation:
 
 > Result for H{id}: status={status}, metric={metric} (best {best_metric}, noise ±{noise_band}),
-> delta={delta}. Experimenter summary: {summary}. Observations: {observations}. Consecutive
+> delta={delta} (expected {expected_pct}%, prediction {hit|miss}; {minutes} min, {turns} turns).
+> Experimenter summary: {summary}. Observations: {observations}. Consecutive
 > discards: {n}. Frontier now: {ids and statuses}. Execute the pre-committed
 > `if_confirmed` / `if_refuted` of H{id} as concrete hypotheses or cancellations, then reply
 > with a frontier delta.
@@ -211,16 +239,16 @@ The common keys follow loop-report's contract (`title`, `slug: "autocode"`, `gen
   "branch": "autocode/p95-latency-ms", "bestCommit": "a1b2c3d",
   "pr": { "base": "feat/validator", "url": null },
   "metric": { "name": "p95_latency_ms", "direction": "lower", "baseline": 182.4, "noiseBand": 2.1, "best": 151.0, "target": 120 },
-  "budget": { "done": 6, "max": 20, "parallel": 2, "placement": "local" },
+  "budget": { "done": 6, "max": 20, "parallel": 2, "placement": "local", "experimentMinutes": 60 },
   "strategist": { "tier": "deep", "escalated": false, "consecutiveDiscards": 1 },
   "terminatedReason": null
 },
 "hypotheses": [
-  { "id": "H007", "seq": 5, "claim": "…", "experiment": "…", "expectedDelta": "-15% ~ -25%",
+  { "id": "H007", "seq": 5, "claim": "…", "experiment": "…", "expectedDelta": "-15% ~ -25%", "expectedPct": -20,
     "status": "keep", "difficulty": "default", "route": "experimenter-default",
     "worker": { "model": "opus", "effort": "medium", "worktree": ".autocode/worktrees/H007", "dispatchId": "" },
     "touches": ["src/validate.ts"], "dependsOn": [], "priority": 2,
-    "metric": 151.0, "delta": -19.2, "commit": "9f8e7d6", "startedAt": "…", "measuredAt": "…",
+    "metric": 151.0, "delta": -19.2, "commit": "9f8e7d6", "startedAt": "…", "measuredAt": "…", "turns": 14, "minutes": 11.5,
     "ifConfirmed": ["…"], "ifRefuted": ["…"], "note": "…", "obstacle": "", "rerouted": false }
 ]
 ```
@@ -239,8 +267,11 @@ The common keys follow loop-report's contract (`title`, `slug: "autocode"`, `gen
 - `progress.current` is the one line the coordinator is on right now ("H007 측정 중", "전략가
   프론티어 갱신 대기"); `progress.blockers` carries anything that stops the run — 3G's paused
   measurement, a worktree that cannot be created — with the checkable fact in `detail`.
-- The page derives everything else (improvement %, the trend chart, routes tally, ETA from the
-  median experiment duration); never pre-sum numbers into the data.
+- `expectedPct`, `turns`, `minutes` mirror the `results.tsv` columns (`null` for `-`); measured
+  hypotheses need `expectedPct` and `minutes`.
+- The page derives everything else (improvement %, the trend chart, routes tally, the prediction
+  hit rate by § results.tsv's rule, ETA from the median experiment duration); never pre-sum
+  numbers into the data.
 
 ## Final summary (3F)
 
@@ -250,7 +281,8 @@ The common keys follow loop-report's contract (`title`, `slug: "autocode"`, `gen
 - Branch: autocode/{slug} @ {best_commit} (in .autocode/worktrees/best; your checkout is unchanged) | removed — nothing kept
 - Baseline: {baseline} → Best: {best_metric} ({improvement}%), noise band ±{noise_band}
 - Experiments: {done} ({kept} keep, {discarded} discard, {crashed} crash, {conflict} conflict, {interaction} interaction)
-- Wall clock: {elapsed}; {experiments/hour}; measurement time share {pct}%
+- Wall clock: {elapsed}; {experiments/hour}; measurement time share {pct}%; median experiment {minutes} min / {turns} turns of {experiment_minutes}
+- Predictions: {hit}/{judged} hit ({pct}%); median |delta − expected_pct| {pp} pp
 - Strategist: {deep|max}{, escalated at experiment N}
 - Experimenter routes: default {n} / deep {n}; re-routed {n}
 - Gates caught: {n}
@@ -278,7 +310,7 @@ The common keys follow loop-report's contract (`title`, `slug: "autocode"`, `gen
 **Best**: {metric_name} {best_metric} (baseline {baseline}, {improvement}%, noise ±{noise_band})
 **Experiments**: {done}/{max} — {kept} keep · {discarded} discard · {crashed} crash · {conflict} conflict · {interaction} interaction
 **Kept commits**: {kept} on the branch{ · PR {pr_url}}
-**Running** ({n}/{parallel}): H012 (default, 4 min) · H015 (deep, 1 min)
+**Running** ({n}/{parallel}): H012 (default, 4/60 min) · H015 (deep, 1/60 min)
 **Frontier**: {pending count} pending — next: H016 (p1), H013 (p2)
 **Strategist**: {deep|max}{ (escalated)} · consecutive discards {n}
 **Routes used**: default {n} / deep {n}

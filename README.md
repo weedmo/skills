@@ -7,7 +7,7 @@ for **Claude Code, Codex, opencode, and gemini-cli**.
 |--------|-------|------|----------|
 | `weed-harness` | repo root | The shared runtime every loop builds on — `loop-report` (live progress page and the loops' views; Artifact on Claude Code, local HTML elsewhere), `model-routing` (Codex-side model/effort tiers), `loop-gates` (unlazy-backed completion) — plus the Claude Code-only setup, hooks, and HUD | yes, every platform |
 | `matt-loop` | `plugins/matt-loop-claude/` · `plugins/matt-loop-codex/` | matt-design + matt-auto + matt-fix + vendored Matt Pocock skills; one edition per platform | optional, needs weed-harness 9.2+ |
-| `auto-loop` | `plugins/auto-loop-claude/` · `plugins/auto-loop-codex/` | autocode hypothesis-driven parallel code improvement loop with a live experiment board; one edition per platform | optional, needs weed-harness 8.0+ |
+| `auto-loop` | `plugins/auto-loop-claude/` · `plugins/auto-loop-codex/` | autocode hypothesis-driven parallel code improvement loop with a live experiment board; one edition per platform | optional, needs weed-harness 9.6+ |
 
 The split: **weed-harness is the loop runtime** (what every long delegated run
 needs — a page the user can watch, one routing table, gates that make "done"
@@ -26,9 +26,9 @@ and keeps pstack on the locked commit; a weekly
 `html-plan` is vendored unchanged from
 [plannotator/effective-html](https://github.com/plannotator/effective-html) (MIT).
 
-## Architecture — weed-harness 9.5.0
+## Architecture — weed-harness 9.6.0
 
-Snapshot: weed-harness 9.5.0 (2026-12-06).
+Snapshot: weed-harness 9.6.0 (2026-12-06).
 The diagram and counts below describe that release; they are not live status indicators.
 
 [![weed-harness architecture: two editions per loop share one view, rendered by the common runtime](docs/architecture.svg)](docs/architecture.svg)
@@ -136,8 +136,8 @@ synced tree before it pushes, because a push made with `GITHUB_TOKEN` does not s
 | Claude / Codex `matt-auto` | 1,355 / 1,445 | 1,500 / 1,600 |
 | Claude `pr-babysit` | 1,100 | 1,100 |
 | Claude / Codex `autocode` SKILL.md | 638 / 652 | 750 |
-| `autocode` run (SKILL + `run.md`), Claude / Codex | 3,535 / 3,552 | 3,650 |
-| `autocode` init (SKILL + `init.md`), Claude / Codex | 1,344 / 1,358 | 1,450 |
+| `autocode` run (SKILL + `run.md`), Claude / Codex | 3,523 / 3,540 | 3,650 |
+| `autocode` init (SKILL + `init.md`), Claude / Codex | 1,350 / 1,364 | 1,450 |
 | Codex matt-auto read chain | 4,446 | 4,600 |
 
 Counts come from [`scripts/check-words.mjs`](scripts/check-words.mjs), using
@@ -156,7 +156,7 @@ At this revision, [`check-versions.mjs`](scripts/check-versions.mjs) checks the
 plugin manifests and Claude marketplace entries, **but does not check
 `package.json`**. Keep that release requirement distinct from automated coverage.
 It also checks each loop's declared weed-harness dependency (Claude manifest
-`dependencies`: matt-loop `^9.2`, auto-loop `>=8.0`) against every "weed-harness X.Y+"
+`dependencies`: matt-loop `^9.2`, auto-loop `^9.6`) against every "weed-harness X.Y+"
 sentence shipped for that loop and against the current weed-harness version. Codex
 plugin manifests have no dependency field, so there the sentence is the only notice.
 
@@ -327,7 +327,7 @@ Two editions as well: `plugins/auto-loop-claude` (in-session experimenters, plug
 
 | Skill | Description |
 |-------|-------------|
-| `/autocode` | Hypothesis-driven parallel code improvement loop (`init --spec <path>` replaces the interview and approval with a confirmed design spec): a strategist on the expensive tier proposes hypotheses, experimenters routed by difficulty (via `model-routing`) run them concurrently in worktrees, measurement stays serial; the run publishes a live experiment board (metric trend, frontier, experiment log) through `loop-report`, terminates on unlazy gates per `loop-gates`, and collects the kept changes — one squash commit each with its measurement, on `autocode/<slug>` in its own worktree so the user's checkout never moves — into a PR against the branch it started from (`run --pr <base>` / `--no-pr`; never merged) |
+| `/autocode` | Hypothesis-driven parallel code improvement loop (`init --spec <path>` replaces the interview and approval with a confirmed design spec): a strategist on the expensive tier proposes hypotheses, experimenters routed by difficulty (via `model-routing`) run them concurrently in worktrees, each within a fixed `experiment_minutes` budget, measurement stays serial; the run publishes a live experiment board (metric trend, frontier, experiment log with expected vs actual delta, turns and minutes, the strategist's prediction hit rate) through `loop-report`, terminates on unlazy gates per `loop-gates`, and collects the kept changes — one squash commit each with its measurement, on `autocode/<slug>` in its own worktree so the user's checkout never moves — into a PR against the branch it started from (`run --pr <base>` / `--no-pr`; never merged) |
 
 ## Docs
 

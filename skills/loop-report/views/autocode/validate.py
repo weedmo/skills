@@ -52,6 +52,9 @@ def validate(d):
     budget = run.get("budget") or {}
     if not isinstance(budget.get("done"), int) or isinstance(budget.get("done"), bool):
         errors.append("run.budget.done must be an integer")
+    em = budget.get("experimentMinutes")
+    if em is not None and not (_num(em) and em > 0):
+        errors.append("run.budget.experimentMinutes must be a positive number (program.md experiment_minutes)")
     strategist = run.get("strategist") or {}
     if strategist.get("tier") not in TIERS:
         errors.append("run.strategist.tier must be one of " + ", ".join(sorted(TIERS)))
@@ -90,6 +93,20 @@ def validate(d):
                 errors.append("%s hypothesis %s needs a numeric metric (the coordinator's own measurement)" % (st, hid))
             if not isinstance(h.get("seq"), int) or isinstance(h.get("seq"), bool):
                 errors.append("%s hypothesis %s needs an integer seq (its row in results.tsv)" % (st, hid))
+        if h.get("expectedPct") is not None and not _num(h.get("expectedPct")):
+            errors.append("hypothesis %s expectedPct must be a number or null" % hid)
+        t = h.get("turns")
+        if t is not None and (not isinstance(t, int) or isinstance(t, bool) or t < 0):
+            errors.append("hypothesis %s turns must be a non-negative integer or null (never estimated)" % hid)
+        m = h.get("minutes")
+        if m is not None and not (_num(m) and m >= 0):
+            errors.append("hypothesis %s minutes must be a non-negative number or null" % hid)
+        if st in MEASURED:
+            # The prediction score and the time budget are read off these two.
+            if not _num(h.get("expectedPct")):
+                errors.append("%s hypothesis %s needs expectedPct (the strategist's signed bet, for the hit rate)" % (st, hid))
+            if not _num(m):
+                errors.append("%s hypothesis %s needs minutes (dispatch to result file)" % (st, hid))
         if st == "crash" and not (h.get("obstacle") or h.get("note")):
             errors.append("crash hypothesis %s needs obstacle or note (what broke)" % hid)
     return errors

@@ -25,7 +25,7 @@ Write `state.json` (`<board>/reference.md` § state.json: branch, base_branch, b
 
 Spawn one persistent strategist (`auto-loop:strategist` on Claude Code; Codex `strategist`, or `strategist-max` for hard; see 3H). Keep its id in `state.json`. Codex: `send_message` while running, `followup_task` after completion. Other platforms use their continuation tool. Follow `$model-routing` for fallbacks and effort-changing handoffs; preserve context except on escalation or session loss.
 
-Its first prompt carries the **strategist brief** (`<board>/reference.md` § Strategist brief, verbatim), `program.md`, the baseline and noise band, the lessons, the target file paths, and the hypothesis schema (§ Hypothesis: id, claim, experiment, expected_delta, touches, depends_on, difficulty default|deep, if_confirmed, if_refuted, priority, status), and asks for the **initial frontier**: at least `2 × parallel` hypotheses, preferring disjoint `touches`. Hypothesis `status` moves `pending → running → measured → keep | discard | crash | conflict | interaction | cancelled`. On every result event the strategist replies with a frontier delta — `add`, `cancel`, `reprioritize`, `escalate`, `note` (§ Strategist reply) — never a new plan.
+Its first prompt carries the **strategist brief** (`<board>/reference.md` § Strategist brief, verbatim), `program.md`, the baseline and noise band, the lessons, the target file paths, and the hypothesis schema (§ Hypothesis: id, claim, experiment, expected_delta, expected_pct, touches, depends_on, difficulty default|deep, if_confirmed, if_refuted, priority, status), and asks for the **initial frontier**: at least `2 × parallel` hypotheses, preferring disjoint `touches`. Hypothesis `status` moves `pending → running → measured → keep | discard | crash | conflict | interaction | cancelled`. On every result event the strategist replies with a frontier delta — `add`, `cancel`, `reprioritize`, `escalate`, `note` (§ Strategist reply) — never a new plan.
 
 ### 3D: Scheduler loop (event-driven)
 
@@ -50,9 +50,9 @@ If the frontier is empty while nothing is running, ask the strategist for a refi
 
 #### 3D-1: Dispatch one hypothesis
 
-1. Worktree: `git worktree add "$WORKTREE_DIR/H{id}" -b "autocode/H{id}" "$best_commit"`. Run `worktree_setup` inside it if set (note the duration on the first run; if it dominates, say so in the final summary).
-2. Route by `difficulty` (3H) and spawn the experimenter **in the background** with the **experimenter prompt** (`<board>/reference.md` § Experimenter prompt, verbatim): edit only `touches`, never `forbidden_zones`, respect `immutable_constraints`; smallest change; guard with at most two fix-and-retry rounds; commit `experiment(H{id}): {short}`; write `.autocode/hypotheses/H{id}.result.json` (`status: implemented | crash | beyond_scope`, `commit`, `summary`, `observations`, `obstacle`) in the main checkout; never run the metric, merge, touch other worktrees, or install hooks. hc placement (whenever 3A's probe succeeded; the strategist too): start it per `$hc-workers` with the route's template and the same prompt plus the lifecycle lines. A report is verified by reading the result file and the branch; it is a signal, not evidence.
-3. Set `H.status = running`, add to `state.running`, log the route in `results.tsv` later.
+1. Worktree: `git worktree add "$WORKTREE_DIR/H{id}" -b "autocode/H{id}" "$best_commit"`. Run `worktree_setup` inside it if set (note the duration on the first run; if it dominates, say so in the final summary). Record `dispatched_at`.
+2. Route by `difficulty` (3H) and spawn the experimenter **in the background** with the **experimenter prompt** (`<board>/reference.md` § Experimenter prompt, verbatim, with `experiment_minutes`): edit only `touches`, never `forbidden_zones`, respect `immutable_constraints`; smallest change; guard with at most two fix-and-retry rounds; commit `experiment(H{id}): {short}`; write `.autocode/hypotheses/H{id}.result.json` (`status: implemented | crash | beyond_scope`, `commit`, `summary`, `observations`, `obstacle`) in the main checkout; never run the metric, merge, touch other worktrees, or install hooks. hc placement (whenever 3A's probe succeeded; the strategist too): start it per `$hc-workers` with the route's template and the same prompt plus the lifecycle lines. A report is verified by reading the result file and the branch; it is a signal, not evidence.
+3. Set `H.status = running`, add to `state.running`.
 
 #### 3D-2: Measure (serial)
 
@@ -84,7 +84,7 @@ else:                                                     # inside $WORKTREE_DIR
 
 One kept hypothesis is one commit on the experiment branch, its message carrying the measurement body (`<board>/reference.md` § Keep commit — metric before → after with delta, noise band, route, claim, board link). The experimenter's `experiment(H{id})` commit stays on `autocode/H{id}` as the squash's source and is deleted with the branch below; `reset --hard` after a failed re-measure discards the staged squash and leaves `best_commit` untouched.
 
-Then: append `results.tsv` (`seq, H{id}, route, commit, metric, delta, status, note`), write a lesson to `$LESSONS_DIR/lesson_{seq}.json` (`{iteration, type, description, action, tags}`), `git worktree remove --force "$WORKTREE_DIR/H{id}"`, `git branch -D autocode/H{id}`, `experiments_done += 1`. `conflict` and `interaction` mean two hypotheses were not independent; both go to the strategist as such.
+Then: append `results.tsv` (columns, turns and minutes: `<board>/reference.md` § results.tsv), write a lesson to `$LESSONS_DIR/lesson_{seq}.json` (`{iteration, type, description, action, tags}`), `git worktree remove --force "$WORKTREE_DIR/H{id}"`, `git branch -D autocode/H{id}`, `experiments_done += 1`. `conflict` and `interaction` mean two hypotheses were not independent; both go to the strategist as such.
 
 #### 3D-4: Feed back one result
 
@@ -125,7 +125,7 @@ Then **publish the board one last time** (3I) with `progress.state: "done"`, `ru
 
 ### 3G: Failure handling
 
-- An experimenter that produces no result file within the time budget (default 60 min, or `worktree_setup` + guard duration × 3 once known, whichever is larger) is stopped and recorded as `crash` with note `timeout`. A single Deep turn can legitimately run a quarter of an hour; the budget is for a worker that stopped, not one that is still working.
+- Each experiment gets `experiment_minutes` (program.md, default 60) from `dispatched_at`. With no result file by then, stop the experimenter and record `crash`, note `timeout`; the strategist sizes hypotheses to that budget.
 - A worktree that cannot be created (dirty state, name clash) is removed and re-created once; then the hypothesis is `discard`ed with note `worktree`.
 - If the metric command fails on the squashed tree in `$WORKTREE_DIR/best`, the staged squash is discarded (`git reset --hard`, `best_commit` untouched) and the run pauses with a clear message — a broken measurement is not something to loop past.
 
