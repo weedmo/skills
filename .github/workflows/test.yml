@@ -8,12 +8,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: plugin versions agree across manifests and marketplace
-        run: node bin/check-versions.mjs
-      - name: loop-report deliver.py against the fake opener
-        run: python3 -m unittest skills/loop-report/tests/test_deliver.py
-      - name: hc worker helper against a fake hc
-        run: node --test skills/hc-workers/tests/test_hc_worker.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npm test (versions, word budgets, removed names, skill safety scan, unit tests)
+        run: npm test
       - name: render the autocode view fixture
         run: |
           python3 - <<'PY'
