@@ -7,7 +7,7 @@ for **Claude Code, Codex, opencode, and gemini-cli**.
 |--------|-------|------|----------|
 | `weed-harness` | repo root | The shared runtime every loop builds on — `loop-report` (live progress page and the loops' views; Artifact on Claude Code, local HTML elsewhere), `model-routing` (Codex-side model/effort tiers), `loop-gates` (unlazy-backed completion) — plus the Claude Code-only setup, hooks, and HUD | yes, every platform |
 | `matt-loop` | `plugins/matt-loop-claude/` · `plugins/matt-loop-codex/` | matt-design + matt-auto + matt-fix + vendored Matt Pocock skills; one edition per platform | optional, needs weed-harness 9.2+ |
-| `auto-loop` | `plugins/auto-loop-claude/` · `plugins/auto-loop-codex/` | autocode hypothesis-driven parallel code improvement loop with a live experiment board; one edition per platform | optional, needs weed-harness 6.0+ |
+| `auto-loop` | `plugins/auto-loop-claude/` · `plugins/auto-loop-codex/` | autocode hypothesis-driven parallel code improvement loop with a live experiment board; one edition per platform | optional, needs weed-harness 8.0+ |
 
 The split: **weed-harness is the loop runtime** (what every long delegated run
 needs — a page the user can watch, one routing table, gates that make "done"
@@ -24,10 +24,10 @@ plugins up to date once present. pstack supplies `correct` and `no-comments` to
 `html-plan` is vendored unchanged from
 [plannotator/effective-html](https://github.com/plannotator/effective-html) (MIT).
 
-## Architecture — weed-harness 7.1.0
+## Architecture — weed-harness 9.2.1
 
-Snapshot: [`main @ d01da8c`](https://github.com/weedmo/skills/tree/d01da8c).
-The diagram and counts below describe that revision; they are not live status indicators.
+Snapshot: weed-harness 9.2.1 (2026-12-06).
+The diagram and counts below describe that release; they are not live status indicators.
 
 [![weed-harness architecture: two editions per loop share one view, rendered by the common runtime](docs/architecture.svg)](docs/architecture.svg)
 
@@ -116,7 +116,7 @@ both matt-loop editions; subsequent local updates bring those changes down.
 ### 5. Structural checks and word budgets
 
 Run `npm test` before committing a release. At this snapshot it checks plugin
-version agreement, skill word budgets, read-only design decisions, and delivery behavior against a fake
+version agreement, skill word budgets, removed skill/agent names staying out of live files, read-only design decisions, and delivery behavior against a fake
 opener. [Push/PR CI](.github/workflows/test.yml) checks version agreement,
 delivery tests, both view render fixtures, and strict YAML frontmatter.
 **The word-budget check currently runs in `npm test`, but is not wired into
@@ -124,14 +124,14 @@ that CI workflow.**
 
 | Skill / read chain | Words | Cap |
 |--------------------|------:|----:|
-| `model-routing` · `loop-gates` | 685 · 697 | 700 · 700 |
+| `model-routing` · `loop-gates` | 617 · 697 | 700 · 700 |
 | `loop-report` · `pr-visual` · `matt-design` | 822 · 873 · 800 | 900 · 950 · 900 |
 | Claude / Codex `matt-auto` | 1,355 / 1,445 | 1,500 / 1,600 |
 | Claude `pr-babysit` | 1,100 | 1,100 |
 | Claude / Codex `autocode` SKILL.md | 638 / 652 | 750 |
 | `autocode` run (SKILL + `run.md`), Claude / Codex | 3,535 / 3,552 | 3,650 |
 | `autocode` init (SKILL + `init.md`), Claude / Codex | 1,344 / 1,358 | 1,450 |
-| Codex matt-auto read chain | 4,483 | 4,600 |
+| Codex matt-auto read chain | 4,417 | 4,600 |
 
 Counts come from [`bin/check-words.mjs`](bin/check-words.mjs), using
 whitespace-separated words. The chain includes Codex `matt-auto`, its

@@ -113,6 +113,15 @@ const CODEX_ASSETS = {
 
 const PLATFORM_ASSETS = { opencode: OPENCODE_ASSETS, codex: CODEX_ASSETS };
 
+// Agent role files a release dropped; removed from the asset directory on install.
+const LEGACY_AGENT_FILES = [
+  // matt-loop question/decision delegate roles, removed in 9.0.0
+  "matt-answer.toml",
+  "matt-answer-deep.toml",
+  "matt-answer.md",
+  "matt-answer-deep.md",
+];
+
 const LEGACY_SKILLS = [
   // vendored Matt skills dropped in matt-loop 2.0.0 (harness diet B)
   "ask-matt",
@@ -359,6 +368,7 @@ for (const platform of platforms) {
         const assetDest = assets.dir(HOME);
         try {
           fs.mkdirSync(assetDest, { recursive: true });
+          for (const legacy of LEGACY_AGENT_FILES) fs.rmSync(path.join(assetDest, legacy), { force: true });
           for (const entry of fs.readdirSync(assets.src, { withFileTypes: true })) {
             if (!entry.isFile()) continue;
             fs.cpSync(path.join(assets.src, entry.name), path.join(assetDest, entry.name));

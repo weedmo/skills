@@ -11,9 +11,9 @@ This directory is the Codex · OpenCode root of the **matt loop**; the Claude Co
 - `skills/pr-babysit` — shepherds one GitHub PR through review and CI without merging it; `references/merge-conflicts.md` is the routed conflict-resolution procedure
 - `skills/matt-design` — the plan session: it grills the design on its own and hands back one `$html-plan` page to confirm; `references/visualize.md` draws an architecture page on request
 - Routing — pr-babysit and conflict work use `model-routing`'s six Codex pairs and designated Gemini-priority slots with Codex quota fallback; QA and review run through weed-harness `qa-gate` / `review-gate`, whose rule table makes the writer's other model family review (Sol medium / Sonnet by default, one step up on risk)
-- `codex/agents/` — Codex roles for `matt-fast`, `matt-default`, `matt-batch`, `matt-standard`, `matt-deep`, `matt-deep-max`, `matt-reviewer`, `matt-answer`, and `matt-answer-deep`, installed to `~/.codex/agents/`; each pins model and effort, while Default also pins standard service tier and low verbosity
-- Pages — matt-auto has no progress page; the As-Is / To-Be page and matt-design's design page are delivered with weed-harness `loop-report`'s `deliver.py` (opened once with the system opener, or the path); completion gates follow `loop-gates` — matt-loop requires weed-harness 9.0+
-- `opencode/agents/` — task-tier agents installed only for OpenCode; Codex execution uses six allowed pairs, with separate Astra low/xhigh answer roles; large context prioritizes strongest Gemini/max thinking, then Codex on quota exhaustion; unavailable allowed pairs stop dispatch
+- `codex/agents/` — Codex roles for `matt-fast`, `matt-default`, `matt-batch`, `matt-standard`, `matt-deep`, `matt-deep-max`, and `matt-reviewer`, installed to `~/.codex/agents/`; each pins model and effort, while Default also pins standard service tier and low verbosity
+- Pages — matt-auto has no progress page; the As-Is / To-Be page and matt-design's design page are delivered with weed-harness `loop-report`'s `deliver.py` (opened once with the system opener, or the path); completion gates follow `loop-gates` — matt-loop requires weed-harness 9.2+
+- `opencode/agents/` — task-tier agents installed only for OpenCode; Codex execution uses six allowed pairs; large context prioritizes strongest Gemini/max thinking, then Codex on quota exhaustion; unavailable allowed pairs stop dispatch
 - Remaining skill directories are vendored from [mattpocock/skills](https://github.com/mattpocock/skills) and remain directly invocable for partial work
 - `mattpocock.lock.json` — pinned upstream commit and the list of vendored skills
 - `scripts/sync-upstream.sh` — re-vendors the pinned skill list from upstream and refreshes the lock file
@@ -64,8 +64,7 @@ max_concurrent_threads_per_session = 4       # parallel QA author + reviewer, lo
   medium; bounded background = Terra medium; moderate time-sensitive = Sol low;
   complex = Astra low; escalated = Astra xhigh; review = `review-gate`'s rule table (Sol medium, Sol high on risk). Never use Astra merely
   because a simple edit blocks the user.
-- `matt-answer` / `matt-answer-deep` remain in `model-routing`'s table for
-  read-only question answering; matt-auto itself no longer runs a delegate and
-  answers implementation-level questions in its own session.
+- matt-auto runs no question-answering delegate; it answers implementation-level
+  questions in its own session.
 - Legacy `-max` names mean Astra xhigh. Reviewers independently inspect source
   and never fix it. Failed dispatch cannot inherit unspecified defaults.

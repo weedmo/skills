@@ -1,6 +1,6 @@
 ---
 name: model-routing
-description: "Codex · OpenCode · hc routing: cost/time-efficient pairs, Astra question answering, independent review, dispatch, and escalation. Never invoked standalone."
+description: "Codex · OpenCode · hc routing: cost/time-efficient pairs, independent review, dispatch, and escalation. Never invoked standalone."
 ---
 
 # Model routing (shared)
@@ -18,9 +18,8 @@ Classify work by difficulty and latency.
 | Deep | gpt-6.2-astra / low | fable / high | Complex implementation, debugging, architecture |
 | Escalated / review | gpt-6.2-astra / xhigh | Deep | Difficult unresolved reasoning; independent review |
 
-- **Gemini priority.** For design-page support and OpenCode large-context slots, read [Gemini priority](references/gemini-priority.md): strongest available Gemini, maximum supported thinking/budgets, Grok-then-Codex continuation on quota exhaustion. Answers stay Astra; review follows the workflow.
+- **Gemini priority.** For design-page support and OpenCode large-context slots, read [Gemini priority](references/gemini-priority.md): strongest available Gemini, maximum supported thinking/budgets, Grok-then-Codex continuation on quota exhaustion. Review follows the workflow.
 - **Allowed Codex pairs.** Only the pairs above and the matt-loop overrides below for Codex execution, including hc and fallback. Claude Code retains native pairs. Astra `xhigh` means extra high; legacy `-max` roles never mean Astra's literal `max`.
-- **Answering is separate.** Matt-loop questions/decisions use only `matt-answer` (Astra low) or `matt-answer-deep` (Astra xhigh). Choose per question: low for explanations and local choices; xhigh for interacting constraints, uncertain causal analysis, or architectural tradeoffs. Clear hard questions start xhigh; reevaluate the next question and return to low when sufficient. Never put simple implementation on Astra just because its answer was discussed there.
 - **Latency.** PR creation/status and deterministic commands use tools directly. No extra agent for each command. Background is opt-in by workload, not the default for trivial work. Measure latency, checks, and retries.
 - **Matt-loop overrides** (including hc/fallback): `matt-default` = gpt-6.1-terra / medium; `matt-reviewer-lite` = gpt-6.2-sol / medium; `matt-reviewer` = gpt-6.2-sol / high; `matt-reviewer-deep` = gpt-6.2-sol / xhigh. Other workflows retain explicit review routes.
 - **Review, QA and lookups.** `review-gate`, `qa-gate` and lookup subagents pick models only through `scripts/gate-route.mjs` (table `references/gate-routes.json`): one cross-family reviewer, Codex (Claude for Codex-written code), one step up on `[deep]`, security paths or a rejected blocker. Lookups and QA triage go to Grok under 90% weekly ([Grok priority](references/grok-priority.md)). In-session work runs on the session model; routing covers only what a loop spawns.
@@ -29,7 +28,7 @@ Classify work by difficulty and latency.
 
 ## Dispatch
 
-- **Codex** — `spawn_agent` by pinned role (`matt-fast/default/batch/standard/deep/deep-max/reviewer/reviewer-deep/answer/answer-deep`; autocode `experimenter-default/deep`, `strategist/strategist-max`), `fork_turns: "none"`, required context and `ROUTED_EXECUTION=1`. Verify installed roles match the table; missing/stale roles require the explicit allowed pair, reported once.
+- **Codex** — `spawn_agent` by pinned role (`matt-fast/default/batch/standard/deep/deep-max/reviewer/reviewer-deep`; autocode `experimenter-default/deep`, `strategist/strategist-max`), `fork_turns: "none"`, required context and `ROUTED_EXECUTION=1`. Verify installed roles match the table; missing/stale roles require the explicit allowed pair, reported once.
 - **Claude Code** — named loop agents pin model/effort; no model override. Fast/Default/Background/Standard map to its Default agent; Deep maps to its Deep agent.
 - **OpenCode** — packaged roles under `~/.config/opencode/agents/`; verify provider support for the exact pair. Missing roles may use another mechanism enforcing that pair; otherwise stop dispatch.
 - **hc** — the role's template (`<role>-codex`, `<role>-claude`) through `$hc-workers`; the template pins the pair. Reasoning retries start another worker with the context; initial hard questions need no failed retry.
