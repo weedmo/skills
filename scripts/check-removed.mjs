@@ -10,19 +10,19 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HISTORY = [/^docs\/design\//, /^docs\/superpowers\//, /^docs\/troubleshooting\//];
-const SELF = ["bin/check-removed.mjs", "bin/tests/test_check_removed.mjs"];
+const SELF = ["scripts/check-removed.mjs", "scripts/tests/test_check_removed.mjs"];
 
 // name -> live files allowed to mention it
 export const REMOVED = {
-  "matt-answer": ["bin/install.mjs"], // decision delegate roles, removed with answer-routing (9.0.0)
+  "matt-answer": ["scripts/install.mjs"], // decision delegate roles, removed with answer-routing (9.0.0)
   "answer-routing": [],
   "supervised-execution": [],
   "hc-worker-prompt": [],
   "jev-decision": [], // Jev tooling, removed in 9.2.0
-  "interview-report": ["bin/install.mjs"], // folded into loop-report / matt-design (8.0.0)
-  "autocode-board": ["bin/install.mjs"],
+  "interview-report": ["scripts/install.mjs"], // folded into loop-report / matt-design (8.0.0)
+  "autocode-board": ["scripts/install.mjs"],
   "design-map": [
-    "bin/install.mjs",
+    "scripts/install.mjs",
     "README.md",
     "plugins/matt-loop-claude/skills/matt-auto/SKILL.md",
     "plugins/matt-loop-codex/skills/matt-auto/SKILL.md",

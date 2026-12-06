@@ -33,3 +33,25 @@ jobs:
               yaml.safe_load(re.match(r"^---\n(.*?)\n---\n", open(f, encoding="utf-8").read(), re.S).group(1))
           print("ok")
           PY
+  plugin-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: install the Claude Code CLI (validate needs no login)
+        run: npm install -g @anthropic-ai/claude-code@2.1.337
+      # The two Claude loop roots pass --strict. The weed-harness root is checked
+      # without --strict: its remaining warnings are the root CLAUDE.md (the repo's
+      # own rules, not plugin context) and a type warning in hooks/register.test.tsx.
+      # A bin/ folder at the root (claude.ai refuses such a plugin) still fails here.
+      - name: claude plugin validate
+        run: |
+          claude plugin validate plugins/matt-loop-claude --strict
+          claude plugin validate plugins/auto-loop-claude --strict
+          out="$(claude plugin validate . 2>&1)" || { echo "$out"; exit 1; }
+          echo "$out"
+          if [ -e bin ] || grep -q '❯ bin:' <<<"$out"; then
+            echo "::error::weed-harness root has a bin/ folder; keep executables in scripts/"; exit 1
+          fi

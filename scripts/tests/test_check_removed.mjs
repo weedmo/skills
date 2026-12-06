@@ -13,7 +13,7 @@ test("a removed name in a live file is reported", () => {
 test("historical design records and allowed files pass", () => {
   assert.deepEqual(run({
     "docs/design/harness-diet.md": "answer-routing was removed",
-    "bin/install.mjs": '"interview-report",',
+    "scripts/install.mjs": '"interview-report",',
     "README.md": "`design-map: 1` specs remain accepted",
   }), []);
 });

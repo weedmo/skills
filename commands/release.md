@@ -38,7 +38,7 @@ Store the resolved version as `NEW_VERSION` (without `v` prefix).
 
 ### 3. Version Bump
 
-`bin/check-versions.mjs` is the authority on which files must agree — read it if
+`scripts/check-versions.mjs` is the authority on which files must agree — read it if
 this list looks stale. Today it is:
 
 1. **`$REPO/.claude-plugin/plugin.json`** → `"version": "NEW_VERSION"`

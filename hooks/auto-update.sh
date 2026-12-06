@@ -14,6 +14,7 @@
 #    codex plugins are NOT installed natively.
 #  - unlazy (npx skills): ensure the loops' gate skill is present; update it
 #    at most once a day.
+#  - this hook's own ~/.claude/hooks copy: refreshed from the marketplace clone.
 #  - pstack (claude / codex): update it at most once a day when installed
 #    (third-party marketplaces do not auto-update). Installing is the repo
 #    installer's job.
@@ -100,7 +101,8 @@ if [ -d "$MP" ] && [ -d "$OC" ] && command -v node >/dev/null 2>&1; then
   ver="$(node -e "const m=require('$MP/.claude-plugin/marketplace.json');console.log(m.plugins.map(p=>p.name+'@'+p.version).join(','))" 2>/dev/null)"
   stamp_file="$OC/.weed-plugins-version"
   if [ -n "$ver" ] && [ "$ver" != "$(cat "$stamp_file" 2>/dev/null)" ]; then
-    if node "$MP/bin/install.mjs" --platforms opencode --plugins all >/dev/null 2>&1; then
+    inst="$MP/scripts/install.mjs"; [ -f "$inst" ] || inst="$MP/bin/install.mjs"  # bin/ before 9.2.3
+    if node "$inst" --platforms opencode --plugins all >/dev/null 2>&1; then
       printf '%s\n' "$ver" > "$stamp_file"
       echo "[auto-update] opencode skills refreshed ($ver)"
     fi
@@ -147,6 +149,16 @@ if command -v npx >/dev/null 2>&1; then
       timeout 90 npx --yes skills update unlazy -g -y >/dev/null 2>&1 && printf '%s\n' "$today" > "$stamp"
     fi
   fi
+fi
+
+
+# --- this hook: /setup copies it to ~/.claude/hooks once. Refresh that copy
+# from the marketplace clone so later hook changes reach it (next session). ---
+hook_src="$HOME/.claude/plugins/marketplaces/weed-plugins/hooks/auto-update.sh"
+hook_dst="$HOME/.claude/hooks/auto-update.sh"
+if [ -f "$hook_src" ] && [ -f "$hook_dst" ] && ! cmp -s "$hook_src" "$hook_dst"; then
+  cp "$hook_src" "$hook_dst.tmp" && chmod +x "$hook_dst.tmp" && mv "$hook_dst.tmp" "$hook_dst" && \
+    echo "[auto-update] auto-update hook refreshed"
 fi
 
 exit 0
