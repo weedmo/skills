@@ -24,9 +24,9 @@ plugins up to date once present. pstack supplies `correct` and `no-comments` to
 `html-plan` is vendored unchanged from
 [plannotator/effective-html](https://github.com/plannotator/effective-html) (MIT).
 
-## Architecture — weed-harness 9.2.1
+## Architecture — weed-harness 9.2.2
 
-Snapshot: weed-harness 9.2.1 (2026-12-06).
+Snapshot: weed-harness 9.2.2 (2026-12-06).
 The diagram and counts below describe that release; they are not live status indicators.
 
 [![weed-harness architecture: two editions per loop share one view, rendered by the common runtime](docs/architecture.svg)](docs/architecture.svg)
@@ -110,17 +110,21 @@ installs: Claude plugins, native Codex plugins, OpenCode through the installer,
 and legacy Codex skill copies when native Codex plugins are absent. It also
 maintains external graft, superpowers, unlazy, and pstack dependencies. This is a
 Claude-triggered, best-effort update path, not a startup hook on all six platforms.
-The daily upstream-sync workflow separately vendors Matt Pocock skills into
+The daily upstream-sync workflow separately vendors Matt Pocock skills (after the
+safety scan and `npm test` pass) into
 both matt-loop editions; subsequent local updates bring those changes down.
 
 ### 5. Structural checks and word budgets
 
 Run `npm test` before committing a release. At this snapshot it checks plugin
-version agreement, skill word budgets, removed skill/agent names staying out of live files, read-only design decisions, and delivery behavior against a fake
-opener. [Push/PR CI](.github/workflows/test.yml) checks version agreement,
-delivery tests, both view render fixtures, and strict YAML frontmatter.
-**The word-budget check currently runs in `npm test`, but is not wired into
-that CI workflow.**
+version agreement, skill word budgets, removed skill/agent names staying out of live files,
+the skill safety scan of the vendored Matt Pocock skills
+([`bin/scan-skills.mjs`](bin/scan-skills.mjs): remote scripts piped into a shell, uploads to
+outside hosts, instructions to switch off safety checks), read-only design decisions, and
+delivery behavior against a fake opener. [Push/PR CI](.github/workflows/test.yml) runs the
+same `npm test`, then the view render fixture and strict YAML frontmatter. The daily
+[upstream sync](.github/workflows/sync-mattpocock.yml) runs the scan and `npm test` on the
+synced tree before it pushes, because a push made with `GITHUB_TOKEN` does not start CI.
 
 | Skill / read chain | Words | Cap |
 |--------------------|------:|----:|

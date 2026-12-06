@@ -50,6 +50,17 @@ jobs:
               f.write("\n")
           print(f"matt-loop -> {new}")
           PY
+      - uses: actions/setup-node@v4
+        if: steps.sync.outputs.changed == 'true'
+        with:
+          node-version: 22
+      # A push with GITHUB_TOKEN does not trigger the Test workflow, so the synced
+      # tree is scanned and tested here; a finding or a failing test stops the push.
+      - name: Skill safety scan and npm test
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          node bin/scan-skills.mjs
+          npm test
       - name: Commit and push
         if: steps.sync.outputs.changed == 'true'
         run: |

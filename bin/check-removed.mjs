@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HISTORY = [/^docs\/design\//, /^docs\/superpowers\//, /^docs\/troubleshooting\//];
-const SELF = "bin/check-removed.mjs";
+const SELF = ["bin/check-removed.mjs", "bin/tests/test_check_removed.mjs"];
 
 // name -> live files allowed to mention it
 export const REMOVED = {
@@ -34,7 +34,7 @@ export const REMOVED = {
 export function findRemoved(files, read) {
   const hits = [];
   for (const file of files) {
-    if (file === SELF || HISTORY.some((re) => re.test(file))) continue;
+    if (SELF.includes(file) || HISTORY.some((re) => re.test(file))) continue;
     let text;
     try { text = read(file); } catch { continue; }
     if (text.includes("\0")) continue; // binary
