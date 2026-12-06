@@ -8,18 +8,20 @@
     { run: { branch, bestCommit,
              pr?: { base, url },            // resolved PR base ("none" = off); url once 3F opens it
              metric: { name, direction: lower|higher, baseline, noiseBand, best, target },
-             budget: { done, max, parallel, placement },
+             budget: { done, max, parallel, placement, experimentMinutes? },
              strategist: { tier: deep|max, escalated, consecutiveDiscards },
              terminatedReason: null | budget_exhausted | target_reached | exhausted | plateau | paused },
-      hypotheses: [ { id, seq?, claim, experiment, expectedDelta,
+      hypotheses: [ { id, seq?, claim, experiment, expectedDelta, expectedPct,
                       status: pending|running|measured|keep|discard|crash|conflict|interaction|cancelled,
                       difficulty: fast|default|deep, route,
                       worker: { model, effort, worktree, dispatchId },
                       touches, dependsOn, priority,
-                      metric, delta, commit, startedAt, measuredAt,
+                      metric, delta, commit, startedAt, measuredAt, turns, minutes,
                       ifConfirmed, ifRefuted, note, obstacle, rerouted } ] }
   `seq` is the measurement order and only measured hypotheses carry one;
   `delta` is the signed percent against the best at the time of measurement.
+  A prediction is a hit when `delta` has the sign of `expectedPct` and at least
+  half its magnitude (reference.md § results.tsv); the page derives the rate.
 -->
 <style>
   /* ── metric strip + strategist tile ────────────────────────── */
@@ -197,6 +199,26 @@ window.LoopView = (function () {
     var a = Date.parse(h.startedAt), b = Date.parse(h.measuredAt);
     return a && b && b >= a ? (b - a) / 60000 : null;
   }
+  var JUDGED = { keep: 1, discard: 1, conflict: 1, interaction: 1 };
+  // hit | miss | null — the rule in reference.md § results.tsv.
+  function prediction(h) {
+    if (!JUDGED[h.status] || !isNum(h.expectedPct) || !isNum(h.delta) || h.expectedPct === 0) return null;
+    var same = (h.delta > 0) === (h.expectedPct > 0) && h.delta !== 0;
+    return same && Math.abs(h.delta) >= Math.abs(h.expectedPct) / 2 ? "hit" : "miss";
+  }
+  function hitRate() {
+    var judged = 0, hits = 0;
+    measured().forEach(function (h) {
+      var p = prediction(h);
+      if (p) { judged += 1; if (p === "hit") hits += 1; }
+    });
+    return { judged: judged, hits: hits };
+  }
+  function hitTile(ctx) {
+    var r = hitRate();
+    return ctx.stat("예측 적중", r.judged ? r.hits + "/" + r.judged + " (" + Math.round(r.hits * 100 / r.judged) + "%)" : "—",
+      "부호가 같고 예상의 절반 이상");
+  }
   function agentLabel(h) {
     var parts = [];
     if (h.route) parts.push(h.route);
@@ -216,7 +238,9 @@ window.LoopView = (function () {
       var hs = ctx.section("가설");
       var dl = el("dl", "kv");
       ctx.kvRow(dl, "실험", h.experiment);
-      ctx.kvRow(dl, "예상 효과", h.expectedDelta);
+      ctx.kvRow(dl, "예상 효과", h.expectedDelta + (isNum(h.expectedPct) ? " (베팅 " + fmtPct(h.expectedPct) + ")" : ""));
+      var pr = prediction(h);
+      if (pr) ctx.kvRow(dl, "예측", pr === "hit" ? "적중" : "빗나감");
       hs.appendChild(dl);
       box.appendChild(hs);
 
@@ -242,6 +266,8 @@ window.LoopView = (function () {
       var dur = durationMin(h);
       if (dur !== null) timing.push("소요 " + fmtMinutes(dur));
       else if (h.startedAt && (st === "running" || st === "measured")) timing.push("경과 " + fmtMinutes(minutesSince(h.startedAt)));
+      if (isNum(h.minutes)) timing.push("구현 " + fmtMinutes(h.minutes) + (isNum(budget.experimentMinutes) ? " / " + fmtMinutes(budget.experimentMinutes) : ""));
+      if (isNum(h.turns)) timing.push(h.turns + "턴");
       ctx.kvRow(dl3, "시간", timing.join(" · "));
       who.appendChild(dl3);
       box.appendChild(who);
@@ -298,6 +324,7 @@ window.LoopView = (function () {
       "연속 기각 " + (strategist.consecutiveDiscards || 0));
     if (strategist.escalated) tier.querySelector(".sub").appendChild(el("span", "badge escalated", "에스컬레이션됨"));
     stats.appendChild(tier);
+    stats.appendChild(hitTile(ctx));
     if (run.pr && run.pr.base) {
       var prTile;
       if (run.pr.url) {
@@ -526,6 +553,7 @@ window.LoopView = (function () {
     });
     stats.appendChild(ctx.stat("라우트", "fast " + routes.fast + " / default " + routes["default"] + " / deep " + routes.deep,
       "재라우팅 " + rerouted));
+    stats.appendChild(hitTile(ctx));
     stats.appendChild(ctx.stat("종료 사유", TERMINATED_LABEL[run.terminatedReason] || run.terminatedReason || "—",
       run.terminatedReason === "target_reached" && isNum(metric.target) ? "목표 " + fmtNum(metric.target) : ""));
     var best = bestValue(), imp = improvement(metric.baseline, best);
@@ -570,7 +598,7 @@ window.LoopView = (function () {
       var table = el("table", "ac-log");
       var thead = el("thead");
       var hr = el("tr");
-      [["#", "num"], ["id", ""], ["주장", ""], ["라우트", ""], ["모델", ""], ["측정값", "num"], ["Δ", "num"], ["상태", ""], ["메모", ""]]
+      [["#", "num"], ["id", ""], ["주장", ""], ["라우트", ""], ["모델", ""], ["측정값", "num"], ["Δ", "num"], ["예상", "num"], ["분·턴", "num"], ["상태", ""], ["메모", ""]]
         .forEach(function (c) { hr.appendChild(el("th", c[1] || null, c[0])); });
       thead.appendChild(hr);
       table.appendChild(thead);
@@ -589,6 +617,11 @@ window.LoopView = (function () {
         var dt = el("td", "num");
         dt.appendChild(deltaSpan(h.delta));
         tr.appendChild(dt);
+        var pr = prediction(h);
+        var ex = el("td", "num mono", isNum(h.expectedPct) ? fmtPct(h.expectedPct) : "—");
+        if (pr) { ex.appendChild(document.createTextNode(" ")); ex.appendChild(el("span", "badge " + (pr === "hit" ? "done" : "skipped"), pr === "hit" ? "적중" : "빗나감")); }
+        tr.appendChild(ex);
+        tr.appendChild(el("td", "num mono", (isNum(h.minutes) ? fmtNum(h.minutes) : "—") + " · " + (isNum(h.turns) ? h.turns : "—")));
         var stc = el("td");
         stc.appendChild(statusBadge(h.status));
         tr.appendChild(stc);
