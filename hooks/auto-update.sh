@@ -15,8 +15,8 @@
 #  - unlazy (npx skills): ensure the loops' gate skill is present; update it
 #    at most once a day.
 #  - this hook's own ~/.claude/hooks copy: refreshed from the marketplace clone.
-#  - pstack (claude / codex): update it at most once a day when installed
-#    (third-party marketplaces do not auto-update). Installing is the repo
+#  - pstack (claude / codex): keep an installed pstack on the commit pinned in
+#    pstack.lock.json; no daily upstream update. Installing is the repo
 #    installer's job.
 # Must never break session startup: all failures are swallowed, always exit 0.
 set +e
@@ -59,36 +59,45 @@ fi
 command -v claude >/dev/null 2>&1 && claude plugin update superpowers@claude-plugins-official >/dev/null 2>&1
 
 # --- pstack: matt-fix, the loops' no-comments pass and pr-visual statecharts ---
-# One stamp per host, written only when both the refresh and the update succeed.
-today="$(date +%Y-%m-%d)"
-mkdir -p "$HOME/.agents"
-stamp="$HOME/.agents/.pstack-claude-update-stamp"
-if [ "$(cat "$stamp" 2>/dev/null)" != "$today" ] && command -v claude >/dev/null 2>&1 && \
-   grep -q 'pstack@pstack-claude' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json" 2>/dev/null; then
-  claude plugin marketplace update pstack-claude >/dev/null 2>&1 && \
-    claude plugin update pstack@pstack-claude >/dev/null 2>&1 && printf '%s\n' "$today" > "$stamp"
-fi
-stamp="$HOME/.agents/.pstack-codex-update-stamp"
-if [ "$(cat "$stamp" 2>/dev/null)" != "$today" ] && command -v codex >/dev/null 2>&1 && \
-   [ -d "${CODEX_HOME:-$HOME/.codex}/plugins/cache/pstack-claude" ]; then
-  codex plugin marketplace upgrade pstack-claude >/dev/null 2>&1 && \
-    codex plugin add pstack@pstack-claude >/dev/null 2>&1 && printf '%s\n' "$today" > "$stamp"
-fi
-
-# --- weed-plugins (claude): keep the marketplace clone + plugin installs current ---
-if command -v claude >/dev/null 2>&1 && [ -d "$HOME/.claude/plugins/marketplaces/weed-plugins" ]; then
-  claude plugin marketplace update weed-plugins >/dev/null 2>&1
-  for p in weed-harness matt-loop auto-loop; do
-    claude plugin update "$p@weed-plugins" >/dev/null 2>&1
-  done
-fi
-
-# --- weed-plugins (codex): refresh snapshot + reinstall when installed natively ---
-if command -v codex >/dev/null 2>&1 && [ -d "$HOME/.codex/plugins/cache/weed-plugins" ]; then
-  codex plugin marketplace upgrade weed-plugins >/dev/null 2>&1
-  for p in weed-harness matt-loop auto-loop; do
-    codex plugin add "$p@weed-plugins" >/dev/null 2>&1
-  done
+# Pinned to the commit in pstack.lock.json (weed-plugins marketplace clone); a
+# lock bump arrives as a reviewed weed-plugins PR. Never follows upstream main.
+# When the installed marketplace is on another ref, re-pin: remove, add at the
+# locked SHA, install. A marker keeps a half-done re-pin retrying next session.
+plock="$HOME/.claude/plugins/marketplaces/weed-plugins/pstack.lock.json"
+if [ -f "$plock" ] && [ -n "$PY" ]; then
+  read -r prepo psha <<<"$("$PY" -c "import json,sys;d=json.load(open(sys.argv[1]));print(d['repo'],d['commit'])" "$plock" 2>/dev/null)"
+  mkdir -p "$HOME/.agents"
+  ccfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+  marker="$HOME/.agents/.pstack-claude-repin"
+  if [ -n "$psha" ] && command -v claude >/dev/null 2>&1 && \
+     { [ -f "$marker" ] || grep -q 'pstack@pstack-claude' "$ccfg/plugins/installed_plugins.json" 2>/dev/null; }; then
+    cur="$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1])).get('pstack-claude',{}).get('source',{}).get('ref',''))" "$ccfg/plugins/known_marketplaces.json" 2>/dev/null)"
+    if [ "$cur" != "$psha" ] || [ -f "$marker" ]; then
+      : > "$marker"
+      timeout 60 claude plugin marketplace remove pstack-claude >/dev/null 2>&1
+      timeout 120 claude plugin marketplace add "$prepo@$psha" >/dev/null 2>&1 && \
+        timeout 120 claude plugin install pstack@pstack-claude >/dev/null 2>&1 && \
+        rm -f "$marker" && echo "[auto-update] pstack pinned to ${psha:0:12} (claude)"
+    fi
+  fi
+  cxh="${CODEX_HOME:-$HOME/.codex}"
+  marker="$HOME/.agents/.pstack-codex-repin"
+  if [ -n "$psha" ] && command -v codex >/dev/null 2>&1 && \
+     { [ -f "$marker" ] || [ -d "$cxh/plugins/cache/pstack-claude" ]; }; then
+    cur="$("$PY" -c "
+import re,sys
+t=open(sys.argv[1]).read()
+m=re.search(r'^\[marketplaces\.pstack-claude\]\n((?:(?!\[).*\n?)*)',t,re.M)
+r=re.search(r'^ref\s*=\s*\"([^\"]*)\"',m.group(1),re.M) if m else None
+print(r.group(1) if r else '')" "$cxh/config.toml" 2>/dev/null)"
+    if [ "$cur" != "$psha" ] || [ -f "$marker" ]; then
+      : > "$marker"
+      timeout 60 codex plugin marketplace remove pstack-claude >/dev/null 2>&1
+      timeout 120 codex plugin marketplace add "$prepo" --ref "$psha" >/dev/null 2>&1 && \
+        timeout 120 codex plugin add pstack@pstack-claude >/dev/null 2>&1 && \
+        rm -f "$marker" && echo "[auto-update] pstack pinned to ${psha:0:12} (codex)"
+    fi
+  fi
 fi
 
 # --- weed-plugins (opencode): opencode has no plugin marketplace, so re-run

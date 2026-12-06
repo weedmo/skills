@@ -434,27 +434,44 @@ if (!flag("no-unlazy")) {
 // turned off (`session hook: off`) unless the user's sheet already sets it, so
 // the loops stay the only router.
 const PSTACK = "pstack@pstack-claude";
-const PSTACK_REPO = "michael-denyer/pstack-claude";
+// pstack is pinned to one reviewed commit (pstack.lock.json); a weekly workflow
+// proposes lock bumps as PRs. Claude Code takes `owner/repo@<sha>` (v2.1.324+),
+// Codex `--ref <sha>`; neither moves a SHA-pinned marketplace on update.
+const PSTACK_LOCK = JSON.parse(fs.readFileSync(path.join(ROOT, "pstack.lock.json"), "utf8"));
+const PSTACK_REPO = PSTACK_LOCK.repo;
+const PSTACK_SHA = PSTACK_LOCK.commit;
+const readText = (file) => {
+  try {
+    return fs.readFileSync(file, "utf8");
+  } catch {
+    return "";
+  }
+};
 // The CLIs honour these variables; --home (tests) wins over them.
 const claudeDir = (home) => (opt("home") ? null : process.env.CLAUDE_CONFIG_DIR) || path.join(home, ".claude");
 const codexDir = (home) => (opt("home") ? null : process.env.CODEX_HOME) || path.join(home, ".codex");
 const PSTACK_NATIVE = {
   "claude-code": {
     bin: "claude",
-    present: (home) => {
+    present: (home) => readText(path.join(claudeDir(home), "plugins", "installed_plugins.json")).includes(PSTACK),
+    pinned: (home) => {
       try {
-        return fs.readFileSync(path.join(claudeDir(home), "plugins", "installed_plugins.json"), "utf8").includes(PSTACK);
+        return JSON.parse(readText(path.join(claudeDir(home), "plugins", "known_marketplaces.json")))["pstack-claude"]?.source?.ref === PSTACK_SHA;
       } catch {
         return false;
       }
     },
-    steps: [["plugin", "marketplace", "add", PSTACK_REPO], ["plugin", "install", PSTACK]],
+    steps: [["plugin", "marketplace", "add", `${PSTACK_REPO}@${PSTACK_SHA}`], ["plugin", "install", PSTACK]],
     sheet: (home) => path.join(claudeDir(home), "pstack-models.md"),
   },
   codex: {
     bin: "codex",
     present: (home) => fs.existsSync(path.join(codexDir(home), "plugins", "cache", "pstack-claude")),
-    steps: [["plugin", "marketplace", "add", PSTACK_REPO], ["plugin", "add", PSTACK]],
+    pinned: (home) => {
+      const block = readText(path.join(codexDir(home), "config.toml")).match(/^\[marketplaces\.pstack-claude\]\n((?:(?!\[).*\n?)*)/m);
+      return Boolean(block) && new RegExp(`^ref\\s*=\\s*"${PSTACK_SHA}"`, "m").test(block[1]);
+    },
+    steps: [["plugin", "marketplace", "add", PSTACK_REPO, "--ref", PSTACK_SHA], ["plugin", "add", PSTACK]],
     sheet: (home) => path.join(codexDir(home), "pstack-models.md"),
   },
 };
@@ -477,13 +494,16 @@ function pstackHookOff(file) {
 
 if (!flag("no-pstack")) {
   for (const platform of platforms.filter((p) => PSTACK_NATIVE[p])) {
-    const { bin, present, steps, sheet } = PSTACK_NATIVE[platform];
-    if (present(HOME)) console.log(`[pstack] ${platform}: present`);
+    const { bin, present, pinned, sheet } = PSTACK_NATIVE[platform];
+    // Installed but not on the locked commit: remove the marketplace, then add it pinned.
+    const repin = present(HOME) && !pinned(HOME);
+    const steps = repin ? [["plugin", "marketplace", "remove", "pstack-claude"], ...PSTACK_NATIVE[platform].steps] : PSTACK_NATIVE[platform].steps;
+    if (present(HOME) && !repin) console.log(`[pstack] ${platform}: present at ${PSTACK_SHA.slice(0, 12)}`);
     else if (DRY) console.log(`[pstack] ${platform}: would run ${steps.map((a) => `${bin} ${a.join(" ")}`).join(" && ")}`);
     else if (spawnSync(bin, ["--version"], { stdio: "ignore" }).status !== 0) {
       console.log(`[pstack] ${platform}: ${bin} not on PATH — install later with: ${steps.map((a) => `${bin} ${a.join(" ")}`).join(" && ")}`);
     } else {
-      console.log(`[pstack] ${platform}: installing ${PSTACK}`);
+      console.log(`[pstack] ${platform}: ${repin ? "pinning" : "installing"} ${PSTACK} at ${PSTACK_SHA.slice(0, 12)}`);
       // The CLI must write where the presence check and the sheet look.
       const env = { ...process.env, HOME, CLAUDE_CONFIG_DIR: claudeDir(HOME), CODEX_HOME: codexDir(HOME) };
       const ok = steps.every((a) => spawnSync(bin, a, { stdio: "inherit", env }).status === 0);

@@ -17,16 +17,18 @@ ticket sequence, autocode's hypothesis frontier). External loops
 skill and [pstack](https://github.com/michael-denyer/pstack-claude) are referenced,
 not vendored: the installer ensures unlazy with `npx skills add Leonxlnx/unlazy -g`
 and pstack as the native Claude Code / Codex plugin (its `poteto-mode` routing hook
-set to `session hook: off` unless the user's sheet says otherwise), and the
-`auto-update.sh` SessionStart hook keeps them, graft, superpowers, and the three
-plugins up to date once present. pstack supplies `correct` and `no-comments` to
+set to `session hook: off` unless the user's sheet says otherwise), pinned to the
+commit in [`pstack.lock.json`](pstack.lock.json). The `auto-update.sh` SessionStart
+hook keeps unlazy, graft, superpowers, and the three plugins up to date once present,
+and keeps pstack on the locked commit; a weekly
+[workflow](.github/workflows/sync-pstack.yml) proposes lock bumps as PRs. pstack supplies `correct` and `no-comments` to
 `matt-fix` and the loops' review step, and `statechart` to `pr-visual`.
 `html-plan` is vendored unchanged from
 [plannotator/effective-html](https://github.com/plannotator/effective-html) (MIT).
 
-## Architecture — weed-harness 9.3.0
+## Architecture — weed-harness 9.4.0
 
-Snapshot: weed-harness 9.3.0 (2026-12-06).
+Snapshot: weed-harness 9.4.0 (2026-12-06).
 The diagram and counts below describe that release; they are not live status indicators.
 
 [![weed-harness architecture: two editions per loop share one view, rendered by the common runtime](docs/architecture.svg)](docs/architecture.svg)
@@ -108,7 +110,8 @@ Once registered in Claude, the
 [`SessionStart` update hook](hooks/auto-update.sh) refreshes supported existing
 installs: Claude plugins, native Codex plugins, OpenCode through the installer,
 and legacy Codex skill copies when native Codex plugins are absent. It also
-maintains external graft, superpowers, unlazy, and pstack dependencies. This is a
+maintains external graft, superpowers and unlazy dependencies, and re-pins pstack
+when `pstack.lock.json` moves. This is a
 Claude-triggered, best-effort update path, not a startup hook on all six platforms.
 The daily upstream-sync workflow separately vendors Matt Pocock skills (after the
 safety scan and `npm test` pass) into
@@ -159,7 +162,8 @@ One command installs skill packs to any combination of the supported
 platforms. `weed-harness` is always installed (`setup` is Claude-only); the
 loop plugins are opt-in.
 Unless `--no-unlazy` is given, the installer also ensures the unlazy skill; unless
-`--no-pstack` is given, it installs pstack for Claude Code and Codex and prints the
+`--no-pstack` is given, it installs pstack for Claude Code and Codex at the commit in
+`pstack.lock.json` (re-pinning an unpinned install) and prints the
 `npx open-pstack --only …` line for the other platforms.
 
 ```bash
