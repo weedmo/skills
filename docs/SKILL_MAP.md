@@ -151,6 +151,10 @@ Long-running delegated loops share one runtime, shipped in **weed-harness** (rep
   with per-language pitfall references (Python/PyO3, C/C++, Go, JS/TS, JVM, C#). Optional
   `fast-anything` path for a few hot pure functions when that CLI is available; rust-rewrite
   gates it does not cover still apply.
+- **html-plan** — vendored unchanged from plannotator/effective-html (MIT): renders matt-design's
+  spec as one HTML plan page (`reports/<slug>-plan.html`) for the user to confirm or correct
+- **setup** — Claude Code only: user-level setup of the statusLine HUD and the opt-in hooks
+  (`language-rule`, `auto-update`); idempotent, installs no skills or plugins (`/setup`)
 
 On top of it, two loops with different graphs:
 

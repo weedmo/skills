@@ -17,6 +17,15 @@ handoff:
 - 대상: weed-harness 3.1.0 → 3.2.0 (matt-loop 1.14.0, auto-loop 2.3.0)
 - 설계 페이지: https://claude.ai/code/artifact/73973bb7-d071-4d19-b79d-b886e6e1c4e9
 
+> **현재 상태 (2026-12-06, weed-harness 9.2.1):** 이 문서는 2026-09-04 설계 기록이다. design-map은
+> 8.0.0 스킬 다이어트에서 `matt-design`으로 흡수됐고, 아래의 Orca 터미널 자동 handoff(D11·D13,
+> 목표 2, 흐름 4단계, 검증 6)는 2026-11-18 Orca → herdr `hc` 리팩터 때 제거됐다. 지금은 Orca도
+> `hc`도 handoff 터미널을 열지 않는다: `matt-design`이 spec 경로와 `loop`이 고르는 명령
+> (`$matt-auto --spec <path>` 또는 `$autocode init --spec <path>`)을 보여주고, 사용자가 새 세션에서
+> 실행한다. herdr `hc`는 위임 루프(autocode, pr-babysit)의 워커 런타임(`skills/hc-workers`)으로만
+> 쓰인다. spec 계약(frontmatter, 고정 헤딩, `--spec` 동작)은 `matt-design/references/spec-contract.md`가
+> 이어받았고, 기존 `design-map: 1` spec은 레거시 입력으로 계속 받는다. 본문의 Orca 서술은 당시 기록으로 둔다.
+
 ## 큰 틀
 
 design-map(Claude 전용)은 다이어그램으로 설계를 확정하고 `docs/design/<topic>.md`에 spec을 남긴 뒤 멈춘다. 구현 루프인 matt-auto(기능)와 autocode(지표 최적화)는 그 파일을 모른 채 처음부터 다시 묻는다. matt-auto는 인터뷰에서 이미 확정된 결정을 재질문하고, autocode init은 11개 필드를 전부 다시 받는다. 설계는 Claude에서 하고 구현은 토큰 분배 때문에 Codex나 OpenCode에 맡기는 것이 기본이므로, 두 세션 사이를 건너는 것은 파일뿐이다. 따라서 spec 파일이 (1) 루프가 기계적으로 읽을 frontmatter, (2) 설계 대화 없이도 위임자가 이해할 "큰 틀" 절, (3) 결정 표와 구현 순서를 갖춘 자족적인 다리가 되어야 한다. design-map은 handoff에서 루프·플랫폼·브랜치(기준 브랜치와 이름)를 한 번 확인하고, 브랜치를 만들어 spec 파일 하나만 커밋한 뒤, Orca가 닿으면 구현 CLI 터미널을 열어 그 플랫폼의 handoff 한 줄을 보내고, 아니면 붙여넣을 한 줄을 보여주고 끝난다. design-map은 matt-auto를 직접 호출할 수 없다(`disable-model-invocation`). 사용자가 입력하는 슬래시 명령이 유일한 진입이고 플랫폼마다 문법이 다르므로 handoff 줄은 플랫폼별로 낸다. matt-auto `--spec`은 결정 그래프에 읽기 전용 `design` 단계를 먼저 만들고 열린 질문만 인터뷰하되 인터뷰 게이트는 유지한다. autocode `init --spec`은 frontmatter의 metric 블록으로 필드를 선채우되 후속 질문과 승인(2F)은 유지한다. 새 스크립트는 없다. 다리는 템플릿 계약이다.

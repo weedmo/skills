@@ -14,9 +14,8 @@ Codex's six-pair execution preference only in the existing slots below.
 - OpenCode `matt-large-context`: repository-scale evidence, documents, logs and
   multimodal analysis, including matt-auto and pr-babysit evidence gathering.
 
-Matt-loop question/decision delegates remain Astra low/xhigh. Other implementation
-tiers and native Claude routes remain unchanged. Explicit free-only mode wins:
-never start a paid Gemini or Codex worker under it.
+Other implementation tiers and native Claude routes remain unchanged. Explicit
+free-only mode wins: never start a paid Gemini or Codex worker under it.
 
 ## Select and pin before work
 
