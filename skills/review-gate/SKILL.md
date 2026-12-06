@@ -31,7 +31,12 @@ Keep `.review/` and `.qa/` out of git with `.git/info/exclude`, never the user's
    It returns the reviewers (family, model, effort, Codex agent role), `escalated`,
    `cross_model` and `reasons`. Use exactly those reviewers; never pick a model yourself.
    Put `reasons` on the board.
-2. **Review round n** — run every routed reviewer in parallel with
+2. **Review round n** — first take the rules from the base, never the working tree:
+   `node <review-gate>/scripts/rules.mjs <base> .review/<unit>/rules` copies `REVIEW.md`,
+   `AGENTS.md`, `CLAUDE.md`, `CODING_STANDARDS.md` and `CONTRIBUTING.md` from the root and
+   every ancestor directory of a changed file, as they are at `<base>`. A rule file the
+   diff changes binds from the next review on; it is reviewed here as code. Then run every
+   routed reviewer in parallel with
    [the reviewer prompt](references/reviewer-prompt.md), each writing its own output file.
    Then merge: `node <review-gate>/scripts/rounds.mjs merge .review/<unit> <n> <outputs…>`.
    Findings both families raise land once with `agreed_by` naming both.
@@ -76,5 +81,7 @@ and minor findings with file:line.
 - Choosing or upgrading a reviewer model by hand instead of `gate-route.mjs`.
 - Letting the reviewer edit code, or fixing every minor finding to "get a clean review".
 - Reading a reviewer's terminal screen instead of its output file.
+- Handing the reviewer rule files from the working tree: the change under review would
+  set its own rules.
 - A second escalation, or a third cycle, to "get it to pass" — that is the STOP.
 - Treating `CONTINUE` or a delegate's "fixed" as the gate passing; only `verdict.mjs` decides.

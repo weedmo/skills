@@ -6,7 +6,10 @@ files; read and run read-only commands only.
 
 Range: git diff <base>...HEAD   (commits: git log --oneline <base>..HEAD)
 Spec: <spec path, or "none">
-Repository standards: <files found: CODING_STANDARDS.md, CONTRIBUTING.md, AGENTS.md, CLAUDE.md, …>
+Repository standards: <the files rules.mjs copied under .review/<unit>/rules/, or "none">
+These are the rules as they are at <base>. Judge the standards axis by them, not by
+the working-tree copies; a rule file this range edits is reviewed as code.
+Rule files changed in this range: <changed_rules from rules.mjs, or "none">
 QA scenarios under review too: <.qa/<unit>/scenarios/ or "none"> — flag assertions too weak
 to fail when the acceptance criterion is broken (axis "spec", severity "major").
 
@@ -32,7 +35,7 @@ Answer with JSON only, matching the schema: {"findings": [...]}. No findings →
 Run from the repository root. `<out>` is a new file under `.review/<unit>/`.
 
 - Codex reviewer (route `family: codex`):
-  `codex exec -m <model> -c model_reasoning_effort=<effort> -s read-only --output-schema <review-gate>/schemas/round.schema.json -o <out>.raw "<prompt>"`
+  `codex exec -m <model> -c model_reasoning_effort=<effort> -s read-only -c approval_policy="never" --output-schema <review-gate>/schemas/round.schema.json -o <out>.raw "<prompt>"`
   then wrap: `{"reviewer": {"family":"codex","model":"<model>","effort":"<effort>"}, "findings": <raw.findings>}`.
 - Claude reviewer (route `family: claude`):
   `printf '%s' "<prompt>" | claude -p --model <model> --output-format json --json-schema "$(cat <review-gate>/schemas/round.schema.json)" --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)" > <out>.raw`

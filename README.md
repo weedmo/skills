@@ -24,9 +24,9 @@ plugins up to date once present. pstack supplies `correct` and `no-comments` to
 `html-plan` is vendored unchanged from
 [plannotator/effective-html](https://github.com/plannotator/effective-html) (MIT).
 
-## Architecture — weed-harness 9.2.3
+## Architecture — weed-harness 9.3.0
 
-Snapshot: weed-harness 9.2.3 (2026-12-06).
+Snapshot: weed-harness 9.3.0 (2026-12-06).
 The diagram and counts below describe that release; they are not live status indicators.
 
 [![weed-harness architecture: two editions per loop share one view, rendered by the common runtime](docs/architecture.svg)](docs/architecture.svg)
@@ -129,7 +129,7 @@ synced tree before it pushes, because a push made with `GITHUB_TOKEN` does not s
 | Skill / read chain | Words | Cap |
 |--------------------|------:|----:|
 | `model-routing` · `loop-gates` | 617 · 697 | 700 · 700 |
-| `loop-report` · `pr-visual` · `matt-design` | 822 · 873 · 800 | 900 · 950 · 900 |
+| `loop-report` · `pr-visual` · `matt-design` | 822 · 899 · 800 | 900 · 950 · 900 |
 | Claude / Codex `matt-auto` | 1,355 / 1,445 | 1,500 / 1,600 |
 | Claude `pr-babysit` | 1,100 | 1,100 |
 | Claude / Codex `autocode` SKILL.md | 638 / 652 | 750 |
@@ -255,7 +255,7 @@ workflow guidance.
 | `loop-report` | all | Builds the live progress page of a delegated run from `assets/shell.html` + the loop's view (`views/autocode`) + a data JSON (`assets/render.py`), and delivers it with `assets/deliver.py` (`probe` / `publish` / `show`): the page opened once with the system opener, or the path — route kept stable per run; `npm test` runs its tests against a fake opener |
 | `model-routing` | Codex · OpenCode · hc | Cost/time-efficient model and effort pairs, Astra question answering, independent review, dispatch, and escalation. Reference skill, never invoked standalone |
 | `loop-gates` | all | How the delegated loops (pr-babysit, autocode, matt-auto's ship step) use the upstream unlazy skill so "done" is a measured verdict: a runnable GATES.md ledger per unit, coordinator-approved, re-verified with gate-check.mjs, a retry bound, and hc boundaries. Reference skill, never invoked standalone |
-| `review-gate` | all | Cross-model review node for matt-auto, autocode, or any branch: one read-only, comment-only reviewer from the other family — Codex, or Claude for Codex-written code (models from `model-routing`'s `gate-route.mjs` rule table) — the writer triages and fixes, at most N cycles; `verdict.json` passes its unlazy gate only for the reviewed HEAD |
+| `review-gate` | all | Cross-model review node for matt-auto, autocode, or any branch: one read-only, comment-only reviewer from the other family — Codex, or Claude for Codex-written code (models from `model-routing`'s `gate-route.mjs` rule table), with the repo rules read from the base branch — the writer triages and fixes, at most N cycles; `verdict.json` passes its unlazy gate only for the reviewed HEAD |
 | `qa-gate` | all | Behavioural QA node for matt-auto, run in parallel with `review-gate`: acceptance criteria become re-runnable scenario scripts against the running app (Playwright / fetch / shell / `hc`), with evidence; judged criteria become manual gates; library-only work is N/A |
 | `html-plan` | all | Vendored unchanged from [plannotator/effective-html](https://github.com/plannotator/effective-html) (MIT, see `skills/html-plan/UPSTREAM.md`): one self-contained HTML plan that keeps the source's commitments, order, dependencies, acceptance checks and open questions. `matt-design` renders its spec with it |
 | `pr-visual` | all | As-Is / To-Be change-point page before every loop PR, built by one headless Codex run: each change point side by side (code at base and HEAD, what and why), flow diagrams, pstack statecharts for state changes a diagram or video cannot show, and for web changes the base/HEAD recordings inlined; shown as a Claude Artifact (Codex: `deliver.py`, else locally). The PR body gets text only — no videos or media on GitHub |
