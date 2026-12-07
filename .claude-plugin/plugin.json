@@ -1,6 +1,6 @@
 {
   "name": "weed-harness",
-  "version": "9.6.1",
+  "version": "9.6.2",
   "description": "Shared progress pages, model routing, completion gates, and Claude Code hooks. Design conversations and autonomous execution live in matt-loop.",
   "author": {
     "name": "weedmo"
