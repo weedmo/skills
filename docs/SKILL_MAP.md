@@ -166,6 +166,24 @@ On top of it, two loops with different graphs:
   PR via `--dev`/`--main` with the `pr-visual` As-Is / To-Be page; see
   `matt-auto/references/execution-core.md`); **pr-babysit** shepherds one open PR without merging and
   resolves an active merge/rebase (`references/merge-conflicts.md`)
+  The same matt-loop plugin also ships the mattpocock engineering skills (synced from
+  mattpocock/skills), each at one point of the pipeline in §6:
+  - clarify / design — **grilling** (stress-test a plan or decision one question at a time),
+    **domain-modeling** (project glossary `GLOSSARY.md` and ADRs), **prototype** (a throwaway
+    build that answers one design question), **codebase-design** (deep-module vocabulary; the
+    shared reference for design and refactor skills)
+  - plan — **to-spec** (turn the conversation so far into a spec on the issue tracker, no
+    interview; `matt-design` is the loop's own spec writer)
+  - execute — **tdd** (red-green-refactor, one vertical slice at a time)
+  - debug / improve — **diagnosing-bugs** (the reproduce → hypothesise → verify loop `matt-fix`
+    starts from), **improve-codebase-architecture** (scan for deepening candidates as an HTML
+    report; `matt-fix --improve` applies the pick), **matt-fix** (fix loop for a bug or picked
+    candidate)
+  - deliver — **pr** (PR body), **code-review** (Codex edition only: Standards and Spec review
+    of the changes since a fixed point, in parallel)
+  - after / around — **retro** (retrospective on a coding session), **writing-for-agents**
+    (write or edit skills, `AGENTS.md`, `CLAUDE.md`), **setup-matt-pocock-skills** (run once per
+    repo: issue tracker, triage labels, domain-doc layout)
 - **auto-loop** (`plugins/auto-loop-claude/skills/` on Claude Code, `plugins/auto-loop-codex/skills/` elsewhere): **autocode** runs a hypothesis-driven parallel
   improvement loop (`init --spec` replaces its interview with a matt-design spec; each experiment
   gets a fixed `experiment_minutes`), publishing its experiment board (expected vs actual delta,
