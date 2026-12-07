@@ -293,7 +293,8 @@ for (const platform of platforms) {
   console.log(`[${platform}] ${dest} (${platformPlugins.join(", ") || "cleanup only"})`);
   const legacySkills = [
     ...LEGACY_SKILLS,
-    ...(platform === "claude-code" ? [] : ["setup"]),
+    // Claude Code uses the built-in /ship and /steward instead of pr-babysit.
+    ...(platform === "claude-code" ? ["pr-babysit"] : ["setup"]),
   ];
   const legacyDirs = platform === "opencode"
     ? [dest, path.join(HOME, ".config", "opencode", "skill")]

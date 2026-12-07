@@ -1,6 +1,6 @@
 ---
 name: matt-default
-description: Handles ordinary implementation and analysis selected by matt-loop model routing — feature work, tests, moderate refactors, code-plus-doc tasks. Dispatched by pr-babysit (including its conflict resolution); not for direct invocation.
+description: Handles ordinary implementation and analysis selected by matt-loop model routing — feature work, tests, moderate refactors, code-plus-doc tasks. Spawn by name for a fresh-context ticket or subtask; not for direct invocation.
 model: opus
 effort: medium
 ---
