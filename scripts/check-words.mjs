@@ -13,7 +13,6 @@ const CAPS = {
   "skills/loop-gates/SKILL.md": 700,
   "plugins/matt-loop-codex/skills/matt-auto/SKILL.md": 1600,
   "plugins/matt-loop-claude/skills/matt-auto/SKILL.md": 1500,
-  "plugins/matt-loop-claude/skills/pr-babysit/SKILL.md": 1100,
   // 2026-12-03 split: SKILL.md keeps what every invocation needs; the rest moved
   // to references read only on the path that needs them.
   "plugins/auto-loop-codex/skills/autocode/SKILL.md": 750,

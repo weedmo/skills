@@ -1,7 +1,7 @@
 {
   "name": "matt-loop",
   "version": "7.2.0",
-  "description": "Self-grilled design with an HTML plan for the user to confirm via matt-design; confirmed-spec autonomous tickets, implementation, verification and independent review via matt-auto. Includes PR babysitting and conflict resolution. Requires weed-harness 9.2+.",
+  "description": "Self-grilled design with an HTML plan for the user to confirm via matt-design; confirmed-spec autonomous tickets, implementation, verification and independent review via matt-auto. PR shepherding uses the built-in /steward. Requires weed-harness 9.2+.",
   "author": {
     "name": "weedmo"
   },

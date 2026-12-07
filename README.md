@@ -133,8 +133,7 @@ synced tree before it pushes, because a push made with `GITHUB_TOKEN` does not s
 |--------------------|------:|----:|
 | `model-routing` · `loop-gates` | 646 · 697 | 700 · 700 |
 | `loop-report` · `pr-visual` · `matt-design` | 822 · 924 · 800 | 900 · 950 · 900 |
-| Claude / Codex `matt-auto` | 1,355 / 1,445 | 1,500 / 1,600 |
-| Claude `pr-babysit` | 1,100 | 1,100 |
+| Claude / Codex `matt-auto` | 1,492 / 1,445 | 1,500 / 1,600 |
 | Claude / Codex `autocode` SKILL.md | 638 / 652 | 750 |
 | `autocode` run (SKILL + `run.md`), Claude / Codex | 3,523 / 3,540 | 3,650 |
 | `autocode` init (SKILL + `init.md`), Claude / Codex | 1,350 / 1,364 | 1,450 |
@@ -309,7 +308,7 @@ returns to the user through matt-design; it cannot be settled by a delegate.
 | `matt-design` | Self-grilling loop on Matt Pocock's grilling method (plus domain modeling, module design, prototypes): facts looked up, each open choice taken at its recommended answer and marked `가정`, then a local spec via to-spec and one `html-plan` page the user confirms or corrects. On request it renders an architecture page. `--brief` writes a three-section spec for small work. |
 | `matt-auto` | Confirmed spec → tickets in the log → this session implements and verifies each in order → pstack `no-comments` on the diff → `qa-gate` and `review-gate` in parallel (QA author and reviewer from the other family: Codex for a Claude session, Claude for Codex-written code; one CLI falls back to same-family; models from a rule table) → at most two fix cycles → optional PR with the `pr-visual` As-Is / To-Be page. No workers, delegate or progress page. |
 | `matt-fix` | Bug and codebase-improvement fixes: reproduce with `diagnosing-bugs`, prove the root cause, 2–4 options with one recommended, the user's pick fixed test-first, then pstack `correct` makes the mistake class impossible (check proved red on the pre-fix code), pstack `no-comments`, and one `review-gate` cycle. `--improve` starts from `improve-codebase-architecture`. |
-| `pr-babysit` | Shepherd one open GitHub PR through CI and review with automatic model/effort routing on Codex, OpenCode, and Claude Code; also resolves an active merge/rebase conflict (`references/merge-conflicts.md`) |
+| `pr-babysit` | Shepherd one open GitHub PR through CI and review with automatic model/effort routing on Codex and OpenCode (Claude Code uses the built-in `/ship` / `/steward`); also resolves an active merge/rebase conflict (`references/merge-conflicts.md`) |
 | vendored Matt Pocock skills | Upstream stage skills used by matt-design and matt-auto: `grilling`, `to-spec`, `tdd`, `diagnosing-bugs`, `codebase-design`, `domain-modeling`, `prototype`, `improve-codebase-architecture`, `pr`, `retro`, `writing-for-agents`, `code-review` (Codex only; the Claude edition uses the built-in `/code-review`), `setup-matt-pocock-skills` |
 
 The vendored skills come from

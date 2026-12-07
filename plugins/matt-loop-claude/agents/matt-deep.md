@@ -1,6 +1,6 @@
 ---
 name: matt-deep
-description: Handles difficult debugging, design, review, and refactoring selected by matt-loop model routing. Dispatched by pr-babysit (including its conflict resolution) and by matt-auto's ship step for semantic merge conflicts; not for direct invocation.
+description: Handles difficult debugging, design, review, and refactoring selected by matt-loop model routing. Spawn by name for a fresh-context ticket or subtask that needs deep reasoning; not for direct invocation.
 model: fable
 effort: high
 ---

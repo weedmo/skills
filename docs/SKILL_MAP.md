@@ -164,7 +164,7 @@ On top of it, two loops with different graphs:
   matt-design spec in the session itself (tickets in the log, implemented and verified in order,
   then `qa-gate` and `review-gate` in parallel on the other family, at most two fix cycles, optional
   PR via `--dev`/`--main` with the `pr-visual` As-Is / To-Be page; see
-  `matt-auto/references/execution-core.md`); **pr-babysit** shepherds one open PR without merging and
+  `matt-auto/references/execution-core.md`); **pr-babysit** (Codex edition only; Claude Code uses the built-in `/ship` / `/steward`) shepherds one open PR without merging and
   resolves an active merge/rebase (`references/merge-conflicts.md`)
   The same matt-loop plugin also ships the mattpocock engineering skills (synced from
   mattpocock/skills), each at one point of the pipeline in §6:
