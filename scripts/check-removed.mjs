@@ -21,6 +21,10 @@ export const REMOVED = {
   "jev-decision": [], // Jev tooling, removed in 9.2.0
   "interview-report": ["scripts/install.mjs"], // folded into loop-report / matt-design (8.0.0)
   "autocode-board": ["scripts/install.mjs"],
+  "execution-core": [], // matt-auto direct (matt-loop 9.0.0): the procedure is SKILL.md alone
+  "matt-auto-log": [],
+  "setup-matt-pocock-skills": [], // vendored skills no loop follows, dropped in matt-loop 9.0.0
+  "to-spec": [],
   "design-map": [
     "scripts/install.mjs",
     "README.md",

@@ -28,7 +28,7 @@ As-Is / To-Be visuals.
 
 | Purpose | Plan session | Build session |
 | :-- | :-- | :-- |
-| Feature | `matt-design` → `kind: feature` | `matt-auto --spec` (implements in-session; QA ∥ review on Codex) |
+| Feature | `matt-design` → `kind: feature` | `matt-auto --spec` (implements the spec directly in-session; the spec lists its completion gates) |
 | Performance / Rust | `matt-design` + `rust-rewrite` steps 1–3 → `kind: optimize` | `autocode init --spec` → `run` |
 | Autoresearch | `matt-design` → `kind: research` (fixed evaluation) | `autocode init --spec` → `run` |
 | Bug / codebase improvement | — (one session) | `matt-fix` (`--improve` from `improve-codebase-architecture`): options → pick → fix + tests → pstack `correct` → `no-comments` → `review-gate` |
@@ -161,29 +161,23 @@ Long-running delegated loops share one runtime, shipped in **weed-harness** (rep
 On top of it, two loops with different graphs:
 
 - **matt-loop** (`plugins/matt-loop-claude/skills/` on Claude Code, `plugins/matt-loop-codex/skills/` elsewhere; the `antigravity` platform gets only `pr-babysit`): **matt-design** is the plan session (it also renders the current design as a page on request); **matt-auto** executes a confirmed
-  matt-design spec in the session itself (tickets in the log, implemented and verified in order,
-  then `qa-gate` and `review-gate` in parallel on the other family, at most two fix cycles, optional
-  PR via `--dev`/`--main` with the `pr-visual` As-Is / To-Be page; see
-  `matt-auto/references/execution-core.md`); **pr-babysit** (Codex edition only; Claude Code uses the built-in `/ship` / `/steward`) shepherds one open PR without merging and
+  matt-design spec directly in the session itself (its steps built and verified in order, then the
+  completion gates the spec lists: verification, plus `review-gate` and `qa-gate` when listed; optional
+  PR via `--dev`/`--main` with the `pr-visual` As-Is / To-Be page, see
+  `matt-auto/references/ship.md`); **pr-babysit** (Codex edition only; Claude Code uses the built-in `/ship` / `/steward`) shepherds one open PR without merging and
   resolves an active merge/rebase (`references/merge-conflicts.md`)
   The same matt-loop plugin also ships the mattpocock engineering skills (synced from
   mattpocock/skills), each at one point of the pipeline in §6:
   - clarify / design — **grilling** (stress-test a plan or decision one question at a time),
-    **domain-modeling** (project glossary `GLOSSARY.md` and ADRs), **prototype** (a throwaway
-    build that answers one design question), **codebase-design** (deep-module vocabulary; the
+    **domain-modeling** (project glossary `GLOSSARY.md` and ADRs), **codebase-design** (deep-module vocabulary; the
     shared reference for design and refactor skills)
-  - plan — **to-spec** (turn the conversation so far into a spec on the issue tracker, no
-    interview; `matt-design` is the loop's own spec writer)
   - execute — **tdd** (red-green-refactor, one vertical slice at a time)
   - debug / improve — **diagnosing-bugs** (the reproduce → hypothesise → verify loop `matt-fix`
     starts from), **improve-codebase-architecture** (scan for deepening candidates as an HTML
     report; `matt-fix --improve` applies the pick), **matt-fix** (fix loop for a bug or picked
     candidate)
-  - deliver — **pr** (PR body), **code-review** (Codex edition only: Standards and Spec review
-    of the changes since a fixed point, in parallel)
-  - after / around — **retro** (retrospective on a coding session), **writing-for-agents**
-    (write or edit skills, `AGENTS.md`, `CLAUDE.md`), **setup-matt-pocock-skills** (run once per
-    repo: issue tracker, triage labels, domain-doc layout)
+  - deliver — **pr** (PR body)
+  - around — **writing-for-agents** (write or edit skills, `AGENTS.md`, `CLAUDE.md`)
 - **auto-loop** (`plugins/auto-loop-claude/skills/` on Claude Code, `plugins/auto-loop-codex/skills/` elsewhere): **autocode** runs a hypothesis-driven parallel
   improvement loop (`init --spec` replaces its interview with a matt-design spec; each experiment
   gets a fixed `experiment_minutes`), publishing its experiment board (expected vs actual delta,

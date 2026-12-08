@@ -1,4 +1,4 @@
 interface:
   display_name: "Matt Auto"
-  short_description: "Execute a confirmed spec in-session with parallel QA and review"
-  default_prompt: "Use $matt-auto --spec docs/design/feature.md to implement, verify, and run QA and review in parallel."
+  short_description: "Implement a confirmed spec directly, ending on its completion gates"
+  default_prompt: "Use $matt-auto --spec docs/design/feature.md to implement it and pass its completion gates."

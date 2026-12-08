@@ -13,28 +13,20 @@ set -euo pipefail
 REPO_URL="https://github.com/mattpocock/skills.git"
 PLUGIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CLAUDE_DIR="$(cd "$PLUGIN_DIR/../matt-loop-claude" && pwd)"
-# Both plugin roots carry the vendored skills; the Claude Code root skips
-# code-review (that edition uses the built-in /code-review).
+# Both plugin roots carry the vendored skills.
 DESTS=("$PLUGIN_DIR/skills" "$CLAUDE_DIR/skills")
-CLAUDE_SKIP=(code-review)
 LOCK="$PLUGIN_DIR/mattpocock.lock.json"
 PY="$(command -v python3 || command -v python)"
 
-# The skills matt-auto's flow drives, plus standalone skills kept for direct
-# use. Only skills something in this repo references are listed.
+# Only skills a loop in this repo loads and follows are listed.
 SKILLS=(
   codebase-design
-  code-review
   diagnosing-bugs
   domain-modeling
   grilling
   improve-codebase-architecture
   pr
-  prototype
-  retro
-  setup-matt-pocock-skills
   tdd
-  to-spec
   writing-for-agents
 )
 
@@ -61,10 +53,6 @@ for s in "${SKILLS[@]}"; do
     continue
   fi
   for DEST in "${DESTS[@]}"; do
-    if [ "$DEST" = "$CLAUDE_DIR/skills" ]; then
-      skip=0; for x in "${CLAUDE_SKIP[@]}"; do [ "$x" = "$s" ] && skip=1; done
-      [ "$skip" -eq 1 ] && continue
-    fi
     rm -rf "${DEST:?}/$s"
     cp -r "$src" "$DEST/$s"
   done
