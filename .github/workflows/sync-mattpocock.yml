@@ -59,7 +59,7 @@ jobs:
       - name: Skill safety scan and npm test
         if: steps.sync.outputs.changed == 'true'
         run: |
-          node bin/scan-skills.mjs
+          node scripts/scan-skills.mjs
           npm test
       - name: Commit and push
         if: steps.sync.outputs.changed == 'true'
