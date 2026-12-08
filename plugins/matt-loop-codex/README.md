@@ -5,8 +5,8 @@ This directory is the Codex · OpenCode root of the **matt loop**; the Claude Co
 ## Contents
 
 - `.codex-plugin/plugin.json` for Codex plugin metadata
-- `skills/matt-auto` — executes a confirmed spec in this session: tickets in the log, each implemented and verified in order, then QA and review by the other model family in parallel (at most two fix cycles); material decisions return to the user and `--confirm` adds a ticket-plan gate; with `--dev` / `--main` / `--pr <base>` it shows the As-Is / To-Be page (`pr-visual`), opens a PR against that base and shepherds it to merge-ready (a visible hc `pr-babysit` worker when available, with its conflict resolution)
-- `skills/matt-auto/references/execution-core.md` — the execution rules both editions share (tickets, implement and verify, parallel QA/review, stops, change control); the same file ships in `../matt-loop-claude` and `npm test` fails when the copies differ
+- `skills/matt-auto` — implements a confirmed spec directly in this session: its steps built and verified in order, then the completion gates the spec lists (review and QA by the other model family when listed); a change to what is built returns to the user; with `--dev` / `--main` / `--pr <base>` it shows the As-Is / To-Be page (`pr-visual`), opens a PR against that base and shepherds it to merge-ready (a visible hc `pr-babysit` worker when available, with its conflict resolution)
+- `skills/matt-auto/references/ship.md` — ship mode, read only with a ship flag (PR branch, PR condition, ship ledger, babysitting, PR body)
 - `skills/matt-fix` — the fix loop for bugs and `$improve-codebase-architecture` candidates: reproduce, root cause, options, the user's pick fixed test-first, then pstack `correct` and `no-comments`, then `$review-gate`; identical to the Claude Code edition's copy
 - `skills/pr-babysit` — shepherds one GitHub PR through review and CI without merging it; `references/merge-conflicts.md` is the routed conflict-resolution procedure
 - `skills/matt-design` — the plan session: it grills the design on its own and hands back one `$html-plan` page to confirm; `references/visualize.md` draws an architecture page on request

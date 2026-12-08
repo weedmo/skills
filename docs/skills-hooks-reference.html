@@ -272,9 +272,9 @@
   <table>
     <tr><th>스킬</th><th>분류</th><th>역할</th></tr>
     <tr><td class="name">matt-design</td><td><span class="tag brown">설계</span></td>
-      <td>Matt Pocock의 grilling 방식으로 에이전트가 스스로 묻고 답하며 설계한다. 사실은 조회하고, 선택은 추천안을 <code>가정</code>으로 기록한 뒤, to-spec으로 로컬 스펙을 쓰고 <code>html-plan</code> 계획서 한 장을 넘긴다. 사용자는 계획서를 확인하거나 결정을 고친다. 요청하면 아키텍처 페이지를 렌더한다(<code>references/visualize.md</code>). 설계 확정만으로 구현이 시작되지는 않는다.</td></tr>
+      <td>Matt Pocock의 grilling 방식으로 에이전트가 스스로 묻고 답하며 설계한다. 사실은 조회하고, 선택은 추천안을 <code>가정</code>으로 기록한 뒤, 로컬 스펙을 쓰고 <code>html-plan</code> 계획서 한 장을 넘긴다. 사용자는 계획서를 확인하거나 결정을 고친다. 요청하면 아키텍처 페이지를 렌더한다(<code>references/visualize.md</code>). 설계 확정만으로 구현이 시작되지는 않는다.</td></tr>
     <tr><td class="name">matt-auto</td><td><span class="tag brown">Codex</span></td>
-      <td>확정된 matt-design spec을 이 세션에서 직접 실행. 티켓을 로그에 적고 하나씩 구현·검증한 뒤, pstack no-comments로 주석을 정리하고 다른 모델 계열(Claude 세션이면 Codex)의 QA(qa-gate)와 리뷰(review-gate)를 병렬로 돌리고 최대 2사이클 수정. 워커·결정 위임자·진행 페이지 없음. ship 플래그가 있으면 pr-visual의 As-Is / To-Be 페이지를 보여 준 뒤 PR을 연다(merge는 사람). Claude판은 PR을 연 뒤 내장 <code>/steward</code> watch로 CI·충돌·리뷰를 처리한다.</td></tr>
+      <td>확정된 matt-design spec을 이 세션에서 바로 구현. spec의 구현 순서대로 만들고 단계마다 검증 명령을 직접 돌린 뒤, spec의 <code>완료 조건</code>에 적힌 게이트만 통과시킨다(검증은 항상, 리뷰(review-gate)와 QA(qa-gate)는 적혀 있을 때). 티켓·로그 파일·워커·진행 보드 없음. 만드는 방법이 달라지면 spec의 <code>구현 메모</code>에 한 줄 남기고 계속하고, 수용 기준·범위·외부 인터페이스·데이터 의미가 바뀌면 멈추고 matt-design으로 돌아간다. ship 플래그가 있으면 pr-visual의 As-Is / To-Be 페이지를 보여 준 뒤 PR을 연다(merge는 사람). Claude판은 PR을 연 뒤 내장 <code>/steward</code> watch로 CI·충돌·리뷰를 처리한다.</td></tr>
     <tr><td class="name">matt-fix</td><td><span class="tag brown">수정</span></td>
       <td>버그나 코드베이스 개선 후보를 고친다. diagnosing-bugs로 재현하고 원인을 증명한 뒤 수정안 2–4개와 추천안을 보여 주고, 사용자가 고르면 테스트 먼저 수정한다. 이어서 pstack <code>correct</code>로 같은 실수를 막는 검사를 만들고(수정 전 코드에서 실패함을 증명), pstack <code>no-comments</code>와 review-gate를 거친다.</td></tr>
     <tr><td class="name">pr-babysit</td><td><span class="tag brown">PR</span></td>

@@ -14,7 +14,7 @@
   <text x="48" y="126" class="muted">weed-harness 9.2.1 · execution → data → presentation</text>
   <rect x="48" y="160" width="530" height="126" rx="16" class="card"/>
   <text x="72" y="193" class="heading teal">matt-loop</text>
-  <text x="72" y="219" class="muted">matt-design plan → spec → matt-auto build → QA ∥ review</text>
+  <text x="72" y="219" class="muted">matt-design plan → spec → matt-auto build → the spec's gates</text>
   <rect x="72" y="235" width="226" height="32" rx="8" class="pill"/><text x="90" y="257" class="body">Claude edition</text>
   <rect x="314" y="235" width="240" height="32" rx="8" class="pill"/><text x="332" y="257" class="body">Codex edition</text>
   <rect x="622" y="160" width="530" height="126" rx="16" class="card"/>

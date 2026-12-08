@@ -1,7 +1,7 @@
 {
   "name": "matt-loop",
-  "version": "8.0.2",
-  "description": "Self-grilled design with an HTML plan for the user to confirm via matt-design; confirmed-spec autonomous tickets, implementation, verification and independent review via matt-auto. PR shepherding uses the built-in /steward. Requires weed-harness 9.2+.",
+  "version": "9.0.0",
+  "description": "Self-grilled design with an HTML plan for the user to confirm via matt-design; direct in-session implementation of the confirmed spec, ending on the completion gates the spec lists, via matt-auto. PR shepherding uses the built-in /steward. Requires weed-harness 9.2+.",
   "author": {
     "name": "weedmo"
   },

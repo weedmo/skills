@@ -26,8 +26,8 @@
     {
       "name": "matt-loop",
       "source": "./plugins/matt-loop-claude",
-      "description": "Self-grilling matt-design with an HTML plan to confirm; autonomous matt-auto execution from a confirmed spec, verification and independent review. Requires weed-harness 9.2+.",
-      "version": "8.0.2",
+      "description": "Self-grilling matt-design with an HTML plan to confirm; matt-auto implements the confirmed spec directly and ends on the completion gates the spec lists. Requires weed-harness 9.2+.",
+      "version": "9.0.0",
       "author": {
         "name": "weedmo"
       },

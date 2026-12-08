@@ -8,8 +8,8 @@ Report a broken rule on the `standards` axis; `npm test` checks the mechanical p
 - A behaviour change to a loop skill lands in both editions in the same PR:
   `plugins/matt-loop-claude` with `plugins/matt-loop-codex`, `plugins/auto-loop-claude`
   with `plugins/auto-loop-codex`. A deliberate difference (Claude uses the built-in
-  `/code-review`, so `code-review` ships only in the Codex edition) is named in the PR.
-- `matt-auto/references/execution-core.md`, `matt-fix` and `matt-design` are
+  `/steward`, so `pr-babysit` ships only in the Codex edition) is named in the PR.
+- `matt-fix`, `matt-design` and its `references/spec-contract.md` are
   byte-identical in both editions (`scripts/check-words.mjs`).
 - Vendored Matt Pocock skills change only through `sync-upstream.sh`, never by hand.
 

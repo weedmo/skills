@@ -11,8 +11,8 @@ for **Claude Code, Codex, opencode, and gemini-cli**.
 
 The split: **weed-harness is the loop runtime** (what every long delegated run
 needs — a page the user can watch, one routing table, gates that make "done"
-measurable), and each loop plugin is only its own graph (matt-auto's in-session
-ticket sequence, autocode's hypothesis frontier). External loops
+measurable), and each loop plugin is only its own graph (matt-auto's direct in-session
+build from the spec, autocode's hypothesis frontier). External loops
 (superpowers, graft, …), the [unlazy](https://github.com/Leonxlnx/unlazy)
 skill and [pstack](https://github.com/michael-denyer/pstack-claude) are referenced,
 not vendored: the installer ensures unlazy with `npx skills add Leonxlnx/unlazy -g`
@@ -132,16 +132,16 @@ synced tree before it pushes, because a push made with `GITHUB_TOKEN` does not s
 | Skill / read chain | Words | Cap |
 |--------------------|------:|----:|
 | `model-routing` · `loop-gates` | 646 · 697 | 700 · 700 |
-| `loop-report` · `pr-visual` · `matt-design` | 822 · 924 · 800 | 900 · 950 · 900 |
-| Claude / Codex `matt-auto` | 1,492 / 1,445 | 1,500 / 1,600 |
+| `loop-report` · `pr-visual` · `matt-design` | 822 · 924 · 894 | 900 · 950 · 900 |
+| Claude / Codex `matt-auto` | 665 / 696 | 700 |
 | Claude / Codex `autocode` SKILL.md | 638 / 652 | 750 |
 | `autocode` run (SKILL + `run.md`), Claude / Codex | 3,523 / 3,540 | 3,650 |
 | `autocode` init (SKILL + `init.md`), Claude / Codex | 1,350 / 1,364 | 1,450 |
-| Codex matt-auto read chain | 4,446 | 4,600 |
+| Codex matt-auto read chain | 3,448 | 3,500 |
 
 Counts come from [`scripts/check-words.mjs`](scripts/check-words.mjs), using
 whitespace-separated words. The chain includes Codex `matt-auto`, its
-[`execution-core.md`](plugins/matt-loop-codex/skills/matt-auto/references/execution-core.md),
+[`ship.md`](plugins/matt-loop-codex/skills/matt-auto/references/ship.md),
 `loop-report`, `model-routing`, and `loop-gates`. Long skills keep in `SKILL.md`
 only what every invocation needs and move path-specific rules to `references/`
 read on that path: autocode `init.md` / `run.md`, loop-report `data-contract.md` /
@@ -285,11 +285,12 @@ workflow guidance.
 ### matt-loop
 
 Two editions share the same boundary: `matt-design` plans on its own and the user confirms;
-`matt-auto --spec <path>` executes the confirmed contract autonomously in the
-session itself: no workers, delegate or progress page. It implements and verifies
-each ticket in order, then runs QA and review by the other model family (Codex for
-a Claude session) in parallel, and in ship mode shows the As-Is / To-Be page before
-the PR. `--confirm` optionally adds a ticket-plan gate on either platform.
+`matt-auto --spec <path>` implements the confirmed spec directly in the session
+itself, the way a plain request would: no tickets, log file, workers or progress
+board. It builds the spec's steps in order, runs each step's verify commands, and
+ends on the completion gates the spec lists in `## 완료 조건` (verification always;
+review and QA by the other model family when listed). In ship mode it shows the
+As-Is / To-Be page before the PR.
 
 Typical flow: `$matt-design` grills the design itself (facts looked up, open choices
 taken at the recommended answer as `가정`) → one HTML plan from the vendored
@@ -298,18 +299,20 @@ taken at the recommended answer as `가정`) → one HTML plan from the vendored
 (`references/visualize.md`). Bugs and `improve-codebase-architecture` candidates go
 to `$matt-fix` instead.
 Small work: `$matt-design --brief` writes a short confirmed brief (목표 · 수용 기준 ·
-비목표) and matt-auto runs it as one ticket.
+비목표) and matt-auto runs it as one step.
 Confirming a design alone never starts implementation. Existing confirmed
-`design-map: 1` specs remain accepted. A design-changing implementation question
-returns to the user through matt-design; it cannot be settled by a delegate.
+`design-map: 1` specs remain accepted. When the build finds a better way to
+reach the same outcome it takes it and notes it under `## 구현 메모` in the spec; a
+change to acceptance, scope, an external interface or data meaning returns to the
+user through matt-design.
 
 | Skill | Description |
 |-------|-------------|
-| `matt-design` | Self-grilling loop on Matt Pocock's grilling method (plus domain modeling, module design, prototypes): facts looked up, each open choice taken at its recommended answer and marked `가정`, then a local spec via to-spec and one `html-plan` page the user confirms or corrects. On request it renders an architecture page. `--brief` writes a three-section spec for small work. |
-| `matt-auto` | Confirmed spec → tickets in the log → this session implements and verifies each in order → pstack `no-comments` on the diff → `qa-gate` and `review-gate` in parallel (QA author and reviewer from the other family: Codex for a Claude session, Claude for Codex-written code; one CLI falls back to same-family; models from a rule table) → at most two fix cycles → optional PR with the `pr-visual` As-Is / To-Be page. No workers, delegate or progress page. |
+| `matt-design` | Self-grilling loop on Matt Pocock's grilling method (plus domain modeling and module design): facts looked up, each open choice taken at its recommended answer and marked `가정`, then a local spec and one `html-plan` page the user confirms or corrects. On request it renders an architecture page. `--brief` writes a three-section spec for small work. |
+| `matt-auto` | Confirmed spec → this session builds its steps in order and runs each step's verify commands → the completion gates the spec lists: verification on HEAD, then when listed pstack `no-comments` and `review-gate` (reviewer from the other family: Codex for a Claude session, Claude for Codex-written code; models from a rule table) and `qa-gate`, started together → optional PR with the `pr-visual` As-Is / To-Be page. No tickets, log file, workers or progress board. |
 | `matt-fix` | Bug and codebase-improvement fixes: reproduce with `diagnosing-bugs`, prove the root cause, 2–4 options with one recommended, the user's pick fixed test-first, then pstack `correct` makes the mistake class impossible (check proved red on the pre-fix code), pstack `no-comments`, and one `review-gate` cycle. `--improve` starts from `improve-codebase-architecture`. |
 | `pr-babysit` | Shepherd one open GitHub PR through CI and review with automatic model/effort routing on Codex and OpenCode (Claude Code uses the built-in `/ship` / `/steward`); also resolves an active merge/rebase conflict (`references/merge-conflicts.md`) |
-| vendored Matt Pocock skills | Upstream stage skills used by matt-design and matt-auto: `grilling`, `to-spec`, `tdd`, `diagnosing-bugs`, `codebase-design`, `domain-modeling`, `prototype`, `improve-codebase-architecture`, `pr`, `retro`, `writing-for-agents`, `code-review` (Codex only; the Claude edition uses the built-in `/code-review`), `setup-matt-pocock-skills` |
+| vendored Matt Pocock skills | Only the upstream skills a loop loads and follows: `grilling`, `domain-modeling`, `codebase-design` (matt-design), `tdd`, `pr` (matt-auto), `diagnosing-bugs`, `improve-codebase-architecture` (matt-fix), `writing-for-agents` |
 
 The vendored skills come from
 [mattpocock/skills](https://github.com/mattpocock/skills) and are auto-synced:

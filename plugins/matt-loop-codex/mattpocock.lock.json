@@ -3,17 +3,12 @@
   "commit": "b2fb44151ea2afdfc7a15b5928eff495285e2dc4",
   "skills": [
     "codebase-design",
-    "code-review",
     "diagnosing-bugs",
     "domain-modeling",
     "grilling",
     "improve-codebase-architecture",
     "pr",
-    "prototype",
-    "retro",
-    "setup-matt-pocock-skills",
     "tdd",
-    "to-spec",
     "writing-for-agents"
   ]
 }
