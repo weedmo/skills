@@ -39,8 +39,12 @@ to `$matt-fix`; it comes here only when its chosen option needs a design.
 4. **Render the plan.** Follow `$html-plan` with the spec as the source; write
    `reports/<slug>-plan.html` and set `artifact:` to it. Put a `확인할 가정` section
    first: each `가정` and `열림` decision with its recommendation, alternatives and
-   impact, the riskiest first. Then the structure, acceptance criteria and
-   implementation order. Deliver it (Claude Code: the Artifact tool; Codex:
+   impact, the riskiest first, in a compact decision table. Explain the change
+   with a diagram built from the spec. Use a component map for boundaries, a
+   flow for interactions, or a before/after sketch for a redesign. Label the
+   affected parts and their relationships. Show implementation order on the
+   diagram or in a short adjacent sequence. Keep acceptance criteria as terse
+   checks and reserve prose for trade-offs the picture cannot convey. Deliver it (Claude Code: the Artifact tool; Codex:
    `python3 <loop-report>/assets/deliver.py publish --page <file>`).
 5. **Hand off once.** Give the plan link and a short list of the assumptions that
    matter most. Ask the user to confirm the plan or correct any decision.
@@ -62,7 +66,7 @@ to `$matt-fix`; it comes here only when its chosen option needs a design.
 
 For small work (one ticket in matt-auto). Skip the self-grill loop: read the
 request and code, write a brief per the spec contract (목표 · 수용 기준 · 비목표 ·
-확인), and ask for one confirmation; no HTML plan. When a
+확인), show the change as a one-line sketch in chat, and ask for one confirmation; no HTML plan. When a
 choice has two or more real options, it is no longer a brief: run the workflow.
 
 ## Revising an established design
@@ -81,4 +85,4 @@ When the user asks for an architecture picture, follow
 
 Read the named skills from this package and weed-harness. A missing Matt skill or
 `$html-plan` → report which one; without `$html-plan`, set `artifact: none` and
-give the spec path and the assumption list in chat instead of the page.
+give the diagram inline (plain-text arrows work), the spec path and the assumption list in chat.
