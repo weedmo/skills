@@ -26,9 +26,9 @@ and keeps pstack on the locked commit; a weekly
 `html-plan` is vendored unchanged from
 [plannotator/effective-html](https://github.com/plannotator/effective-html) (MIT).
 
-## Architecture — weed-harness 9.6.2
+## Architecture — weed-harness 9.6.4
 
-Snapshot: weed-harness 9.6.2 (2026-12-07).
+Snapshot: weed-harness 9.6.4 (2026-12-08).
 The diagram and counts below describe that release; they are not live status indicators.
 
 [![weed-harness architecture: two editions per loop share one view, rendered by the common runtime](docs/architecture.svg)](docs/architecture.svg)
