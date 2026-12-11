@@ -1,6 +1,6 @@
 {
   "name": "matt-loop",
-  "version": "9.0.1",
+  "version": "9.0.2",
   "description": "Self-grilled design with an HTML plan for the user to confirm via matt-design; direct in-session implementation of the confirmed spec, ending on the completion gates the spec lists, via matt-auto. PR shepherding uses the built-in /steward. Requires weed-harness 9.2+.",
   "author": {
     "name": "weedmo"
