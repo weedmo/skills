@@ -26,9 +26,9 @@ and keeps pstack on the locked commit; a weekly
 `html-plan` is vendored unchanged from
 [plannotator/effective-html](https://github.com/plannotator/effective-html) (MIT).
 
-## Architecture — weed-harness 9.6.4
+## Architecture — weed-harness 9.6.5
 
-Snapshot: weed-harness 9.6.4 (2026-12-08).
+Snapshot: weed-harness 9.6.5 (2026-12-13).
 The diagram and counts below describe that release; they are not live status indicators.
 
 [![weed-harness architecture: two editions per loop share one view, rendered by the common runtime](docs/architecture.svg)](docs/architecture.svg)
@@ -132,7 +132,7 @@ synced tree before it pushes, because a push made with `GITHUB_TOKEN` does not s
 | Skill / read chain | Words | Cap |
 |--------------------|------:|----:|
 | `model-routing` · `loop-gates` | 646 · 697 | 700 · 700 |
-| `loop-report` · `pr-visual` · `matt-design` | 822 · 924 · 894 | 900 · 950 · 900 |
+| `loop-report` · `pr-visual` · `matt-design` | 822 · 924 · 896 | 900 · 950 · 900 |
 | Claude / Codex `matt-auto` | 665 / 696 | 700 |
 | Claude / Codex `autocode` SKILL.md | 638 / 652 | 750 |
 | `autocode` run (SKILL + `run.md`), Claude / Codex | 3,523 / 3,540 | 3,650 |
@@ -158,6 +158,11 @@ It also checks each loop's declared weed-harness dependency (Claude manifest
 `dependencies`: matt-loop `^9.2`, auto-loop `^9.6`) against every "weed-harness X.Y+"
 sentence shipped for that loop and against the current weed-harness version. Codex
 plugin manifests have no dependency field, so there the sentence is the only notice.
+Against the base commit, it also fails when a Claude marketplace entry's listing
+(or the marketplace's own fields) changed while its version stayed the same: Claude Code
+2.1.340+ delivers listing edits only with a new version. [`check-frontmatter.mjs`](scripts/check-frontmatter.mjs)
+keeps every skill, command and agent frontmatter under 64 KB (larger ones do not load)
+and keeps `background: false` on the skills that talk with the user.
 
 ## Install (recommended): npx installer
 

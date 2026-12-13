@@ -7,11 +7,16 @@ jobs:
   deliver:
     runs-on: ubuntu-latest
     steps:
+      # Full history: check-versions compares the marketplace listing with the base commit.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: npm test (versions, word budgets, removed names, skill safety scan, unit tests)
+      - name: npm test (versions, word budgets, removed names, frontmatter, skill safety scan, unit tests)
+        env:
+          VERSION_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: npm test
       - name: render the autocode view fixture
         run: |

@@ -30,6 +30,13 @@ SKILLS=(
   writing-for-agents
 )
 
+# Vendored skills that talk with the user: Claude Code (2.1.337+) must not send them to
+# the background, so `background: false` is added to their frontmatter after each copy.
+INTERACTIVE=(
+  grilling
+  improve-codebase-architecture
+)
+
 UPSTREAM="${1:-}"
 CLEANUP=""
 if [ -z "$UPSTREAM" ]; then
@@ -57,6 +64,22 @@ for s in "${SKILLS[@]}"; do
     cp -r "$src" "$DEST/$s"
   done
   synced+=("$s")
+done
+
+for s in "${INTERACTIVE[@]}"; do
+  for DEST in "${DESTS[@]}"; do
+    f="$DEST/$s/SKILL.md"
+    [ -f "$f" ] || continue
+    "$PY" - "$f" <<'EOF'
+import re, sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+m = re.match(r"---\n(.*?\n)---\n", text, re.S)
+if m and not re.search(r"^background:", m.group(1), re.M):
+    text = "---\n" + m.group(1) + "background: false\n" + text[m.end(1):]
+    open(path, "w", encoding="utf-8").write(text)
+EOF
+  done
 done
 
 "$PY" - "$LOCK" "$REPO_URL" "$COMMIT" "${synced[@]}" <<'EOF'
