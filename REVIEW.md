@@ -12,6 +12,8 @@ Report a broken rule on the `standards` axis; `npm test` checks the mechanical p
 - `matt-fix`, `matt-design` and its `references/spec-contract.md` are
   byte-identical in both editions (`scripts/check-words.mjs`).
 - Vendored Matt Pocock skills change only through `sync-upstream.sh`, never by hand.
+- A skill that talks with the user carries `background: false`, and every skill,
+  command and agent frontmatter stays under 64 KB (`scripts/check-frontmatter.mjs`).
 
 ## Word budgets
 
@@ -28,6 +30,8 @@ Report a broken rule on the `standards` axis; `npm test` checks the mechanical p
 - A weed-harness bump also updates the stamp in `docs/skills-hooks-reference.html` and
   the README architecture heading.
 - A "Requires weed-harness X+" sentence agrees with the plugin's declared dependency.
+- A changed marketplace entry (description, tags, category, source) comes with that
+  plugin's version bump, or Claude Code users never see it (`scripts/check-versions.mjs`).
 
 ## Things that do not come back
 
