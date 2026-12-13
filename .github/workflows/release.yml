@@ -13,6 +13,7 @@ jobs:
           fetch-depth: 0
       - name: Validate versions match tag
         run: |
+          node scripts/check-versions.mjs
           TAG_VER="${GITHUB_REF_NAME#v}"
           PLUGIN_VER=$(python3 -c "import json; print(json.load(open('.claude-plugin/plugin.json'))['version'])")
           MKT_VER=$(python3 -c "import json; d=json.load(open('.claude-plugin/marketplace.json')); print(d['version'])")

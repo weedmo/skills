@@ -1,7 +1,7 @@
 {
   "name": "weed-harness",
-  "version": "9.6.5",
-  "description": "Shared progress pages, model routing, completion gates, and Claude Code hooks. Design conversations and autonomous execution live in matt-loop.",
+  "version": "10.0.0",
+  "description": "Design, implement, debug, optimize and ship with shared verification and reporting.",
   "author": {
     "name": "weedmo",
     "url": "https://github.com/weedmo"
@@ -15,11 +15,11 @@
     "harness",
     "loop"
   ],
-  "skills": "./skills/",
+  "skills": "./adapters/codex/skills/",
   "interface": {
     "displayName": "weed-harness",
-    "shortDescription": "Shared progress, routing, and completion runtime",
-    "longDescription": "Shared runtime for matt-design/matt-auto and auto-loop: progress pages and the loops' views, model routing, and completion gates.",
+    "shortDescription": "Design, build, verify and optimize",
+    "longDescription": "Design, implement, debug, optimize and ship with shared verification and reporting.",
     "developerName": "weedmo",
     "category": "Coding",
     "capabilities": [
@@ -28,5 +28,6 @@
     ],
     "brandColor": "#2563EB",
     "screenshots": []
-  }
+  },
+  "mcpServers": "./mcp/codex.json"
 }

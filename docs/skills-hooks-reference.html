@@ -210,24 +210,24 @@
 
   <div class="props">
     <div class="prop"><span class="k">📦 저장소</span><span class="v"><code>weedmo/skills</code> (구 autofree) → weed-harness 플러그인 소스</span></div>
-    <div class="prop"><span class="k">🧩 리포 플러그인</span><span class="v">3개 — weed-harness(공통 루프 런타임 + Claude setup) · matt-loop · auto-loop</span></div>
+    <div class="prop"><span class="k">🧩 리포 플러그인</span><span class="v">weed-harness 1개 · 플랫폼별 공개 스킬 5개 · MCP 서버 1개</span></div>
     <div class="prop"><span class="k">🖥️ 로컬 스킬</span><span class="v">현재 1개 활성(<code>graft</code>). 루프 워커 런타임은 herdr <code>hc</code>. 과거 Orca 로컬 스킬 3개는 2026-07-30 머신 스냅샷으로만 기록</span></div>
     <div class="prop"><span class="k">🪝 훅 스크립트</span><span class="v">3개 + <code>hooks.json</code> (<code>hooks/</code>)</span></div>
-    <div class="prop"><span class="k">📅 기준일</span><span class="v">2026-12-13 (weed-harness 9.6.5, herdr hc)</span></div>
+    <div class="prop"><span class="k">📅 기준일</span><span class="v">2026-12-13 (weed-harness 10.0.0, herdr hc)</span></div>
   </div>
 
   <div class="callout">
     <span class="ico">💡</span>
     <div>
-      <p><strong>스킬은 3계층으로 나뉩니다.</strong> ① 이 저장소의 <code>skills/</code> — weed-harness 공통 루프 런타임(단 setup은 Claude 전용), ② <code>~/.claude/skills/</code> — 플러그인과 무관하게 로컬에 직접 설치된 스킬, ③ superpowers·unlazy 등 다른 플러그인이 제공하는 스킬(이 문서 범위 밖).</p>
+      <p>공개 명령은 adapters, 공통 절차는 runtime, 측정과 검증 도구는 mcp에서 관리합니다.</p>
       <p>훅은 이 저장소의 <code>hooks/</code>에 스크립트로 보관되고, <code>settings.json</code>(사용자 전역)과 <code>hooks.json</code>(플러그인)에 이벤트별로 등록되어 실행됩니다.</p>
     </div>
   </div>
 
-  <h2>1. 리포 플러그인 — 하나의 repo, loop별 플러그인</h2>
-  <p class="section-note">repo는 하나(weedmo/skills)로 두고 세 패키지를 발행합니다 — <strong>weed-harness</strong>(root, 공통 루프 런타임 + Claude Code setup·hooks·HUD, 모든 플랫폼 필수) · <strong>matt-loop</strong>(<code>plugins/matt-loop-claude/</code> · <code>plugins/matt-loop-codex/</code>) · <strong>auto-loop</strong>(<code>plugins/auto-loop-claude/</code> · <code>plugins/auto-loop-codex/</code>, 자율 루프). 두 루프는 목적과 루프 그래프만 다르고, 진행 페이지·모델 라우팅·완료 게이트는 weed-harness에서 공통으로 가져옵니다. Codex marketplace에도 세 플러그인이 모두 노출됩니다.</p>
+  <h2>1. weed-harness 통합 플러그인</h2>
+  <p class="section-note">matt-design, matt-auto, matt-fix, autocode에 더해 Claude는 setup, Codex는 pr-babysit을 제공합니다. 나머지는 내부 절차입니다.</p>
 
-  <h3>🧱 공통 루프 런타임 — weed-harness (<code>skills/</code>, 모든 플랫폼)</h3>
+  <h3>🧱 공통 루프 런타임 — weed-harness (<code>runtime/skills/</code>, 모든 플랫폼)</h3>
   <div class="tablewrap">
   <table>
     <tr><th>스킬</th><th>분류</th><th>역할</th></tr>
@@ -246,7 +246,7 @@
   </table>
   </div>
 
-  <h3>🔁 자율 루프 — auto-loop 플러그인 (<code>plugins/auto-loop-claude/skills/</code> · <code>plugins/auto-loop-codex/skills/</code>)</h3>
+  <h3>자율 최적화 — autocode</h3>
   <div class="tablewrap">
   <table>
     <tr><th>스킬</th><th>분류</th><th>역할</th></tr>
@@ -266,7 +266,7 @@
   </table>
   </div>
 
-  <h3>🤖 크로스 에이전트 — matt-loop 플러그인 (<code>plugins/matt-loop-claude/skills/</code> · <code>plugins/matt-loop-codex/skills/</code>)</h3>
+  <h3>설계와 구현</h3>
   <p class="section-note">Codex, OpenCode, Claude Code, Gemini CLI에 설치할 수 있습니다. OpenCode에서는 별도 task-tier agent가 자동 모델 라우팅을 제공합니다.</p>
   <div class="tablewrap">
   <table>
@@ -347,7 +347,7 @@
   </div>
 
   <p class="footer-note">
-    2026-12-13 기준 · <code>weedmo/skills</code> main 브랜치(weed-harness 9.6.5) · OMC / weed-cowork / document-skills / everything-claude-code, Codex 협업 스킬(refine-plan, goal-set, team-*), devlog, type-graph, context-budget, merge-resolve, deploy-verify와 관련 훅들은 정리되어 이 문서에 포함되지 않음. 미사용 플러그인(ouroboros, ralph-loop, mattpocock-skills, code-review, frontend-design)과 로컬 스킬 5개는 사용자 settings.json에서 비활성화됨. 위의 Orca 로컬 스킬 3개는 2026-07-30 머신 스냅샷이며 저장소 스킬이 아님.
+    2026-12-13 기준 · <code>weedmo/skills</code> v10(weed-harness 10.0.0) · OMC / weed-cowork / document-skills / everything-claude-code, Codex 협업 스킬(refine-plan, goal-set, team-*), devlog, type-graph, context-budget, merge-resolve, deploy-verify와 관련 훅들은 정리되어 이 문서에 포함되지 않음. 미사용 플러그인(ouroboros, ralph-loop, mattpocock-skills, code-review, frontend-design)과 로컬 스킬 5개는 사용자 settings.json에서 비활성화됨. 위의 Orca 로컬 스킬 3개는 2026-07-30 머신 스냅샷이며 저장소 스킬이 아님.
   </p>
 </div>
 

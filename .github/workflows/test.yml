@@ -27,14 +27,14 @@ jobs:
                 "run": {"branch": "b", "metric": {"name": "m", "direction": "lower", "baseline": 1.0}, "budget": {"done": 0, "max": 4, "parallel": 1}, "strategist": {"tier": "deep"}, "terminatedReason": None},
                 "hypotheses": []}
           json.dump(fa, open("/tmp/a.json", "w"))
-          subprocess.check_call([sys.executable, "skills/loop-report/assets/render.py", "--data", "/tmp/a.json", "--out", "/tmp/a.html", "--view", "skills/loop-report/views/autocode/view.html"])
+          subprocess.check_call([sys.executable, "runtime/skills/loop-report/assets/render.py", "--data", "/tmp/a.json", "--out", "/tmp/a.html", "--view", "runtime/skills/loop-report/views/autocode/view.html"])
           PY
       - name: SKILL.md frontmatter parses as strict YAML
         run: |
           pip install -q pyyaml
           python3 - <<'PY'
           import glob, re, yaml
-          for f in glob.glob("skills/*/SKILL.md") + glob.glob("plugins/*/skills/*/SKILL.md"):
+          for f in glob.glob("runtime/skills/*/SKILL.md") + glob.glob("adapters/*/skills/*/SKILL.md") + glob.glob("runtime/*/skills/*/SKILL.md"):
               yaml.safe_load(re.match(r"^---\n(.*?)\n---\n", open(f, encoding="utf-8").read(), re.S).group(1))
           print("ok")
           PY
@@ -47,14 +47,11 @@ jobs:
           node-version: 22
       - name: install the Claude Code CLI (validate needs no login)
         run: npm install -g @anthropic-ai/claude-code@2.1.337
-      # The two Claude loop roots pass --strict. The weed-harness root is checked
       # without --strict: its remaining warnings are the root CLAUDE.md (the repo's
       # own rules, not plugin context) and a type warning in hooks/register.test.tsx.
       # A bin/ folder at the root (claude.ai refuses such a plugin) still fails here.
       - name: claude plugin validate
         run: |
-          claude plugin validate plugins/matt-loop-claude --strict
-          claude plugin validate plugins/auto-loop-claude --strict
           out="$(claude plugin validate . 2>&1)" || { echo "$out"; exit 1; }
           echo "$out"
           if [ -e bin ] || grep -q '❯ bin:' <<<"$out"; then

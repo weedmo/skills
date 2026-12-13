@@ -5,7 +5,7 @@
 //   exfiltration   local data uploaded to a host that is not loopback or GitHub
 //   bypass         text telling the agent to switch off or route around safety checks
 // Usage: scan-skills.mjs [dir ...]   (default: the vendored skills listed in
-// mattpocock.lock.json, in both matt-loop editions). Exit 1 on any finding.
+// mattpocock.lock.json, shared across both hosts). Exit 1 on any finding.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,9 +68,8 @@ export function scanDir(dir) {
 }
 
 export function vendoredDirs() {
-  const lock = JSON.parse(fs.readFileSync(path.join(root, "plugins/matt-loop-codex/mattpocock.lock.json"), "utf8"));
-  return ["matt-loop-codex", "matt-loop-claude"].flatMap((ed) =>
-    lock.skills.map((s) => path.join(root, "plugins", ed, "skills", s)).filter((d) => fs.existsSync(d)));
+  const lock = JSON.parse(fs.readFileSync(path.join(root, "mattpocock.lock.json"), "utf8"));
+  return lock.skills.map((s) => path.join(root, "runtime", "skills", s));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

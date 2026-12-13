@@ -1,0 +1,1 @@
+{"mcpServers":{"weed-harness":{"command":"node","args":["./mcp/server.mjs"],"cwd":"."}}}

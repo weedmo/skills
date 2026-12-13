@@ -3,14 +3,12 @@
 Read by `review-gate` (from the base branch) and by Claude Code `/code-review`.
 Report a broken rule on the `standards` axis; `npm test` checks the mechanical part.
 
-## Two editions stay in step
+## Shared runtime and adapters
 
-- A behaviour change to a loop skill lands in both editions in the same PR:
-  `plugins/matt-loop-claude` with `plugins/matt-loop-codex`, `plugins/auto-loop-claude`
-  with `plugins/auto-loop-codex`. A deliberate difference (Claude uses the built-in
-  `/steward`, so `pr-babysit` ships only in the Codex edition) is named in the PR.
-- `matt-fix`, `matt-design` and its `references/spec-contract.md` are
-  byte-identical in both editions (`scripts/check-words.mjs`).
+- Keep common procedures in runtime/skills. Check platform-specific behavior in
+  runtime/claude and runtime/codex. Regenerate the public entries with
+  `node scripts/entries.mjs` and check both hosts. Claude uses steward and setup.
+  Codex has pr-babysit.
 - Vendored Matt Pocock skills change only through `sync-upstream.sh`, never by hand.
 - A skill that talks with the user carries `background: false`, and every skill,
   command and agent frontmatter stays under 64 KB (`scripts/check-frontmatter.mjs`).
@@ -19,17 +17,16 @@ Report a broken rule on the `standards` axis; `npm test` checks the mechanical p
 
 - Caps in `scripts/check-words.mjs` are never raised. A skill near its cap moves
   path-specific text to `references/` instead of growing `SKILL.md`.
-- The README's word-count table matches the new counts when they change.
+- Run the word-count check on both platform procedures.
 
 ## Versions agree
 
 - Every changed plugin is bumped once per PR, in all of its manifests and the
   marketplace entry (`scripts/check-versions.mjs`): weed-harness in
   `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, both marketplace fields
-  and `package.json`; matt-loop and auto-loop in both editions.
+  and `package.json`.
 - A weed-harness bump also updates the stamp in `docs/skills-hooks-reference.html` and
   the README architecture heading.
-- A "Requires weed-harness X+" sentence agrees with the plugin's declared dependency.
 - A changed marketplace entry (description, tags, category, source) comes with that
   plugin's version bump, or Claude Code users never see it (`scripts/check-versions.mjs`).
 

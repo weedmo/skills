@@ -4,10 +4,6 @@
 #    register its MCP server for Claude Code (user scope) + Codex, and build
 #    the current repo's graft/ index in the background when it is missing.
 #  - superpowers plugin: best-effort `claude plugin update`.
-#  - weed-plugins (claude): best-effort `claude plugin update` for the three
-#    plugins installed from this repo's marketplace.
-#  - weed-plugins (codex): refresh the marketplace snapshot and re-add the
-#    loop plugins when they are installed natively.
 #  - weed-plugins (opencode): re-run the repo installer from the marketplace
 #    clone when plugin versions change (no plugin marketplace in opencode).
 #  - weed-plugins codex skills: legacy file-sync fallback, only when the
@@ -121,24 +117,9 @@ fi
 # --- weed-plugins skills for codex: legacy file-sync fallback. Only runs when
 # the codex plugins are NOT installed natively (the plugin cache path above
 # supersedes this and file copies would show up as duplicate skills).
-# Syncs the shared runtime (root skills/, minus the Claude-only ones) and both
-# loop plugins so matt-auto / autocode find loop-report next to them.
 MPC="$HOME/.claude/plugins/marketplaces/weed-plugins"
-DST="$HOME/.codex/skills"
-if [ -d "$MPC" ] && [ -d "$DST" ] && [ ! -d "$HOME/.codex/plugins/cache/weed-plugins" ]; then
-  for SRC in "$MPC/skills" "$MPC/plugins/matt-loop-codex/skills" "$MPC/plugins/auto-loop-codex/skills"; do
-    [ -d "$SRC" ] || continue
-    for d in "$SRC"/*/; do
-      s="$(basename "$d")"
-      case "$s" in setup) continue ;; esac
-      [ -f "$d/SKILL.md" ] || continue
-      if ! diff -rq "$d" "$DST/$s" >/dev/null 2>&1; then
-        rm -rf "${DST:?}/$s"
-        cp -r "$d" "$DST/$s"
-        echo "[auto-update] codex skill $s refreshed"
-      fi
-    done
-  done
+if [ -f "$MPC/scripts/install.mjs" ] && [ -d "$HOME/.codex/weed-harness-runtime" ] && [ ! -d "$HOME/.codex/plugins/cache/weed-plugins" ]; then
+  node "$MPC/scripts/install.mjs" --platforms codex --no-unlazy --no-pstack >/dev/null 2>&1
 fi
 
 # --- unlazy: the loops' completion-gate skill (see skills/loop-gates). Not

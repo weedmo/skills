@@ -5,15 +5,9 @@
 //
 //   npx github:weedmo/skills                 # interactive
 //   npx github:weedmo/skills --yes           # everything, everywhere
-//   npx github:weedmo/skills --platforms claude-code,codex --plugins auto-loop
+//   npx github:weedmo/skills --platforms claude-code,codex
 //
-// weed-harness (the shared loop runtime: loop-report, model-routing,
-// loop-gates) is always installed on every selected platform; its Claude
-// Code-only setup is skipped elsewhere. Loop plugins
-// are opt-in and available on every platform. The unlazy skill the loops
-// verify with is ensured via `npx skills add` unless --no-unlazy is given;
-// pstack (statechart, correct, no-comments) unless --no-pstack is given.
-
+// The unified plugin always includes both loops. Legacy selection flags remain accepted.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -51,67 +45,29 @@ const PLATFORMS = {
   },
 };
 
-const PLUGINS = {
-  "weed-harness": {
-    required: true,
-    src: path.join(ROOT, "skills"),
-    desc: "shared loop runtime (loop-report, model-routing, loop-gates) + Claude Code setup",
-    skillPlatforms: {
-      setup: ["claude-code"],
-    },
-  },
-  // Loop plugins ship two roots: plugins/<name>-claude (Claude Code edition,
-  // built on Workflow / Agent / Artifact) and plugins/<name>-codex (Codex,
-  // OpenCode, gemini-cli, agents edition). The platform picks the root.
-  // restrictSkills: per-platform allow-list. An empty list skips the plugin on
-  // that platform; an absent key leaves the skillPlatforms filter unchanged.
-  "matt-loop": {
-    src: (platform) => path.join(ROOT, "plugins", `matt-loop-${platform === "claude-code" ? "claude" : "codex"}`, "skills"),
-    desc: "matt-design + matt-auto (collaborative design, autonomous execution) + Matt skills",
-    restrictSkills: { antigravity: ["pr-babysit"] },
-  },
-  "auto-loop": {
-    src: (platform) => path.join(ROOT, "plugins", `auto-loop-${platform === "claude-code" ? "claude" : "codex"}`, "skills"),
-    desc: "autocode (hypothesis-driven parallel code improvement loop)",
-    restrictSkills: { antigravity: [] },
-  },
-};
+const edition = platform => platform === "claude-code" ? "claude" : "codex";
+const pluginSrc = platform => path.join(ROOT, "adapters", edition(platform), "skills");
 
-const pluginSrc = (plugin, platform) => {
-  const { src } = PLUGINS[plugin];
-  return typeof src === "function" ? src(platform) : src;
-};
+function installRuntime(platform, dest) {
+  const bundle = path.resolve(dest, "../weed-harness-runtime");
+  if (fs.lstatSync(bundle, {throwIfNoEntry:false})?.isSymbolicLink()) throw Error("Refusing symlink "+bundle);
+  const host = edition(platform);
+  const parts = ["runtime", "mcp", "package.json"];
+  if (host === "claude") parts.push("hud", "hooks");
+  for (const part of parts) {
+    const from = path.join(ROOT, part);
+    fs.cpSync(from, path.join(bundle, part), {recursive:true, filter: file =>
+      path.basename(file) !== "tests" && file !== path.join(ROOT, "runtime", host === "claude" ? "codex" : "claude") && !(host === "codex" && file === path.join(ROOT,"runtime/skills/setup"))});
+  }
+  return bundle;
+}
 
 // Per-platform companion files copied next to the skills: OpenCode's routing
 // agents and Codex's routing agent roles (~/.codex/agents/*.toml).
-const OPENCODE_ASSETS = {
-  "matt-loop": [
-    {
-      src: path.join(ROOT, "plugins", "matt-loop-codex", "opencode", "agents"),
-      dir: (home) => path.join(home, ".config", "opencode", "agents"),
-      desc: "model-routing agents",
-    },
-  ],
+const PLATFORM_ASSETS = {
+  opencode: {src:path.join(ROOT,"adapters/opencode/agents"), dir:home=>path.join(home,".config/opencode/agents")},
+  codex: {src:path.join(ROOT,"adapters/codex/agents"), dir:home=>path.join(home,".codex/agents")},
 };
-
-const CODEX_ASSETS = {
-  "matt-loop": [
-    {
-      src: path.join(ROOT, "plugins", "matt-loop-codex", "codex", "agents"),
-      dir: (home) => path.join(home, ".codex", "agents"),
-      desc: "routing agent roles",
-    },
-  ],
-  "auto-loop": [
-    {
-      src: path.join(ROOT, "plugins", "auto-loop-codex", "codex", "agents"),
-      dir: (home) => path.join(home, ".codex", "agents"),
-      desc: "routing agent roles",
-    },
-  ],
-};
-
-const PLATFORM_ASSETS = { opencode: OPENCODE_ASSETS, codex: CODEX_ASSETS };
 
 // Agent role files a release dropped; removed from the asset directory on install.
 const LEGACY_AGENT_FILES = [
@@ -120,26 +76,6 @@ const LEGACY_AGENT_FILES = [
   "matt-answer-deep.toml",
   "matt-answer.md",
   "matt-answer-deep.md",
-];
-
-const LEGACY_SKILLS = [
-  // vendored Matt skills dropped in matt-loop 2.0.0 (harness diet B)
-  "ask-matt",
-  "merging-pr-queue",
-  "qa",
-  "request-refactor-plan",
-  // weed-owned skills folded into loop-report, matt-design and pr-babysit (skill diet).
-  // Dropped vendored Matt skills are not listed: their generic names may be the user's own install.
-  "interview-report",
-  "autocode-board",
-  "design-map",
-  "resolving-merge-conflicts",
-  "auto_research",
-  "find-skills",
-  "harness-sync",
-  "skill-subscribe",
-  "super-loop",
-  "workflow-plan",
 ];
 
 // ---------- args ----------
@@ -158,8 +94,8 @@ Usage: npx github:weedmo/skills [options]
 
 Options:
   --platforms <a,b|all>  Platforms to install to: ${Object.keys(PLATFORMS).join(", ")}
-  --plugins <a,b|all|none>  Optional loop plugins (Claude Code setup is automatic)
-  --yes                  Non-interactive; defaults to all platforms + all plugins
+  --plugins <a,b|all|none>  Legacy option. Installs the unified harness
+  --yes                  Non-interactive; defaults to all platforms
   --dry-run              Show what would be installed without writing
   --no-unlazy            Skip ensuring the unlazy skill (npx skills add Leonxlnx/unlazy -g)
   --no-pstack            Skip ensuring pstack (michael-denyer/pstack-claude) for Claude Code and Codex
@@ -204,20 +140,13 @@ async function promptList(rl, title, items, descs) {
 }
 
 const platformNames = Object.keys(PLATFORMS);
-const optionalPlugins = Object.keys(PLUGINS).filter((p) => !PLUGINS[p].required);
-
 let platforms;
-let plugins;
-
 if (flag("yes") || opt("platforms") || opt("plugins")) {
   platforms = parseList(opt("platforms"), platformNames, "platform");
-  plugins = parseList(opt("plugins"), optionalPlugins, "plugin");
+  parseList(opt("plugins"), ["weed-harness","matt-loop","auto-loop"], "plugin");
 } else {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   platforms = await promptList(rl, "Install to which platforms?", platformNames, {});
-  const descs = Object.fromEntries(optionalPlugins.map((p) => [p, PLUGINS[p].desc]));
-  console.log("\nClaude Code setup is installed automatically when that platform is selected.");
-  plugins = await promptList(rl, "Install which additional plugins?", optionalPlugins, descs);
   rl.close();
 }
 
@@ -246,16 +175,15 @@ function normalizeOpenCodeSkill(skillDir, sourceName, installedName) {
   );
 }
 
-function installOpenCodeCommands(plugin, home) {
-  if (plugin !== "matt-loop") return;
+function installOpenCodeCommands(home) {
   const commandDir = path.join(home, ".config", "opencode", "command");
-  const skills = skillDirs(pluginSrc(plugin, "opencode"));
+  const skills = skillDirs(pluginSrc("opencode"));
   fs.mkdirSync(commandDir, { recursive: true });
   for (const skill of skills) {
     const command = `---\ndescription: Run the Matt Loop ${skill} workflow.\n---\n\nUse the \`${skill}\` skill to complete this request:\n\n$ARGUMENTS\n`;
     fs.writeFileSync(path.join(commandDir, `${skill}.md`), command);
   }
-  console.log(`  ✓ ${plugin}/skill slash commands`);
+  console.log(`  ✓ weed-harness/skill slash commands`);
 }
 
 function cleanupLegacyClaudeHook(home) {
@@ -289,26 +217,7 @@ console.log(`\n${DRY ? "[dry-run] " : ""}Installing selected packages → ${plat
 let failures = 0;
 for (const platform of platforms) {
   const dest = PLATFORMS[platform].dir(HOME);
-  const platformPlugins = ["weed-harness", ...plugins];
-  console.log(`[${platform}] ${dest} (${platformPlugins.join(", ") || "cleanup only"})`);
-  const legacySkills = [
-    ...LEGACY_SKILLS,
-    // Claude Code uses the built-in /ship and /steward instead of pr-babysit.
-    ...(platform === "claude-code" ? ["pr-babysit"] : ["setup"]),
-  ];
-  const legacyDirs = platform === "opencode"
-    ? [dest, path.join(HOME, ".config", "opencode", "skill")]
-    : [dest];
-  for (const legacyDir of legacyDirs) {
-    for (const skill of legacySkills) {
-      const legacyPath = path.join(legacyDir, skill);
-      if (DRY) {
-        console.log(`  - legacy ${legacyPath}`);
-      } else {
-        fs.rmSync(legacyPath, { recursive: true, force: true });
-      }
-    }
-  }
+  console.log(`[${platform}] ${dest} (weed-harness)`);
   if (platform === "claude-code") {
     try {
       cleanupLegacyClaudeHook(HOME);
@@ -317,85 +226,36 @@ for (const platform of platforms) {
       failures++;
     }
   }
-  for (const plugin of platformPlugins) {
-    const { skillPlatforms = {}, restrictSkills = {} } = PLUGINS[plugin];
-    const allowed = restrictSkills[platform];
-    if (Array.isArray(allowed) && allowed.length === 0) {
-      console.log(`  ! ${plugin}: skipped for ${platform}`);
-      continue;
-    }
-    const src = pluginSrc(plugin, platform);
-    const skills = skillDirs(src).filter(
-      (skill) =>
-        (!skillPlatforms[skill] || skillPlatforms[skill].includes(platform)) &&
-        (!allowed || allowed.includes(skill)),
-    );
-    if (skills.length === 0) {
-      console.log(`  ! ${plugin}: no skills found at ${src}`);
-      failures++;
-      continue;
-    }
-    for (const skill of skills) {
-      const installedName = installedSkillName(platform, skill);
-      const from = path.join(src, skill);
-      const to = path.join(dest, installedName);
-      try {
-        if (!DRY) {
-          fs.mkdirSync(dest, { recursive: true });
-          fs.rmSync(to, { recursive: true, force: true });
-          // Skill assets ship; a skill's tests/ (and its fake CLIs) do not.
-          fs.cpSync(from, to, { recursive: true, filter: (src) => path.basename(src) !== "tests" });
-          if (platform === "opencode") {
-            normalizeOpenCodeSkill(to, skill, installedName);
-          }
-        }
-        const renamed = skill === installedName ? "" : ` → ${installedName}`;
-        console.log(`  ✓ ${plugin}/${skill}${renamed}`);
-      } catch (err) {
-        console.log(`  ✗ ${plugin}/${skill}: ${err.message}`);
+  const src = pluginSrc(platform);
+  const bundle = DRY ? null : installRuntime(platform, dest);
+  for (const skill of skillDirs(src)) {
+    if (platform === "antigravity" && skill !== "pr-babysit") continue;
+    const installedName = installedSkillName(platform, skill);
+    const to = path.join(dest, installedName);
+    if (!DRY) {
+      if (fs.lstatSync(to, {throwIfNoEntry:false})?.isSymbolicLink()) {
+        console.error("Skipping symlink: "+to);
         failures++;
-      }
-    }
-  }
-  const platformAssets = PLATFORM_ASSETS[platform];
-  if (platformAssets) {
-    for (const plugin of platformPlugins) {
-      for (const assets of platformAssets[plugin] || []) {
-        if (!fs.existsSync(assets.src)) continue;
-        if (DRY) {
-          console.log(`  ✓ ${plugin}/${assets.desc}`);
-          continue;
-        }
-        const assetDest = assets.dir(HOME);
-        try {
-          fs.mkdirSync(assetDest, { recursive: true });
-          for (const legacy of LEGACY_AGENT_FILES) fs.rmSync(path.join(assetDest, legacy), { force: true });
-          for (const entry of fs.readdirSync(assets.src, { withFileTypes: true })) {
-            if (!entry.isFile()) continue;
-            fs.cpSync(path.join(assets.src, entry.name), path.join(assetDest, entry.name));
-          }
-          console.log(`  ✓ ${plugin}/${assets.desc}`);
-        } catch (err) {
-          console.log(`  ✗ ${plugin}/${assets.desc}: ${err.message}`);
-          failures++;
-        }
-      }
-    }
-  }
-  if (platform === "opencode") {
-    for (const plugin of platformPlugins) {
-      if (DRY) {
-        if (plugin === "matt-loop") console.log(`  ✓ ${plugin}/skill slash commands`);
         continue;
       }
-      try {
-        installOpenCodeCommands(plugin, HOME);
-      } catch (err) {
-        console.log(`  ✗ ${plugin}/skill slash commands: ${err.message}`);
-        failures++;
-      }
+      fs.mkdirSync(to, {recursive:true});
+      const source = fs.readFileSync(path.join(src,skill,"SKILL.md"),"utf8");
+      const body = source.replaceAll("../../../../", path.relative(to,bundle)+"/");
+      const target = path.join(to,"SKILL.md");
+      if (fs.lstatSync(target, {throwIfNoEntry:false})?.isSymbolicLink()) throw Error("Refusing symlink "+target);
+      fs.writeFileSync(target,body);
+      if (platform === "opencode") normalizeOpenCodeSkill(to, skill, installedName);
     }
+    console.log(`  ✓ weed-harness/${skill}`);
   }
+  const assets = PLATFORM_ASSETS[platform];
+  if (assets && !DRY) {
+    const dir = assets.dir(HOME);
+    fs.mkdirSync(dir, {recursive:true});
+    for (const legacy of LEGACY_AGENT_FILES) fs.rmSync(path.join(dir,legacy), {force:true});
+    fs.cpSync(assets.src,dir,{recursive:true});
+  }
+  if (platform === "opencode" && !DRY) installOpenCodeCommands(HOME);
   console.log(`  note: ${PLATFORMS[platform].note}\n`);
 }
 

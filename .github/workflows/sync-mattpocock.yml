@@ -13,43 +13,17 @@ jobs:
       - name: Sync vendored skills from mattpocock/skills
         id: sync
         run: |
-          bash plugins/matt-loop-codex/scripts/sync-upstream.sh
-          if git status --porcelain plugins/matt-loop-codex/skills plugins/matt-loop-claude/skills | grep -q .; then
+          bash scripts/sync-upstream.sh
+          if git status --porcelain runtime/skills | grep -q .; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
-            git checkout -- plugins/matt-loop-codex/mattpocock.lock.json
+            git checkout -- mattpocock.lock.json
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No skill changes upstream"
           fi
-      - name: Bump matt-loop patch version
+      - name: Bump unified patch version
         if: steps.sync.outputs.changed == 'true'
-        run: |
-          python3 - <<'PY'
-          import json
-
-          plugin_paths = [
-              "plugins/matt-loop-claude/.claude-plugin/plugin.json",
-              "plugins/matt-loop-codex/.codex-plugin/plugin.json",
-          ]
-          d = json.load(open(plugin_paths[0]))
-          major, minor, patch = d["version"].split(".")
-          new = f"{major}.{minor}.{int(patch) + 1}"
-          for p in plugin_paths:
-              d = json.load(open(p))
-              d["version"] = new
-              with open(p, "w") as f:
-                  json.dump(d, f, indent=2, ensure_ascii=False)
-                  f.write("\n")
-          mkt_path = ".claude-plugin/marketplace.json"
-          m = json.load(open(mkt_path))
-          for pl in m["plugins"]:
-              if pl["name"] == "matt-loop":
-                  pl["version"] = new
-          with open(mkt_path, "w") as f:
-              json.dump(m, f, indent=2, ensure_ascii=False)
-              f.write("\n")
-          print(f"matt-loop -> {new}")
-          PY
+        run: node scripts/version.mjs patch
       - uses: actions/setup-node@v4
         if: steps.sync.outputs.changed == 'true'
         with:
@@ -64,9 +38,9 @@ jobs:
       - name: Commit and push
         if: steps.sync.outputs.changed == 'true'
         run: |
-          SHA=$(python3 -c "import json; print(json.load(open('plugins/matt-loop-codex/mattpocock.lock.json'))['commit'][:12])")
+          SHA=$(python3 -c "import json; print(json.load(open('mattpocock.lock.json'))['commit'][:12])")
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add plugins/matt-loop-codex plugins/matt-loop-claude .claude-plugin/marketplace.json
+          git add README.md docs/skills-hooks-reference.html runtime/skills mattpocock.lock.json .claude-plugin .codex-plugin package.json
           git commit -m "chore(matt-loop): sync mattpocock skills to ${SHA}"
           git push origin main

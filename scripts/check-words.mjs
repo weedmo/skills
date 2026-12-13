@@ -9,26 +9,26 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CAPS = {
-  "skills/model-routing/SKILL.md": 700,
-  "skills/loop-gates/SKILL.md": 700,
-  "plugins/matt-loop-codex/skills/matt-auto/SKILL.md": 700,
-  "plugins/matt-loop-claude/skills/matt-auto/SKILL.md": 700,
+  "runtime/skills/model-routing/SKILL.md": 700,
+  "runtime/skills/loop-gates/SKILL.md": 700,
+  "runtime/codex/skills/matt-auto/SKILL.md": 700,
+  "runtime/claude/skills/matt-auto/SKILL.md": 700,
   // 2026-12-03 split: SKILL.md keeps what every invocation needs; the rest moved
   // to references read only on the path that needs them.
-  "plugins/auto-loop-codex/skills/autocode/SKILL.md": 750,
-  "plugins/auto-loop-claude/skills/autocode/SKILL.md": 750,
-  "skills/loop-report/SKILL.md": 900,
-  "skills/pr-visual/SKILL.md": 950,
-  "plugins/matt-loop-claude/skills/matt-design/SKILL.md": 900,
+  "runtime/codex/skills/autocode/SKILL.md": 750,
+  "runtime/claude/skills/autocode/SKILL.md": 750,
+  "runtime/skills/loop-report/SKILL.md": 900,
+  "runtime/skills/pr-visual/SKILL.md": 950,
+  "runtime/skills/matt-design/SKILL.md": 900,
 };
 // What one invocation reads together. Name -> [files, cap].
-const M = "plugins/matt-loop", A = "plugins/auto-loop";
+
 const CHAINS = {
-  "matt-auto chain (Codex)": [[`${M}-codex/skills/matt-auto/SKILL.md`, `${M}-codex/skills/matt-auto/references/ship.md`,
-    "skills/loop-report/SKILL.md", "skills/model-routing/SKILL.md", "skills/loop-gates/SKILL.md"], 3500],
+  "matt-auto chain (Codex)": [[`runtime/codex/skills/matt-auto/SKILL.md`, `runtime/codex/skills/matt-auto/references/ship.md`,
+    "runtime/skills/loop-report/SKILL.md", "runtime/skills/model-routing/SKILL.md", "runtime/skills/loop-gates/SKILL.md"], 3500],
   ...Object.fromEntries(["claude", "codex"].flatMap((e) => [
-    [`autocode run (${e})`, [[`${A}-${e}/skills/autocode/SKILL.md`, `${A}-${e}/skills/autocode/references/run.md`], 3650]],
-    [`autocode init (${e})`, [[`${A}-${e}/skills/autocode/SKILL.md`, `${A}-${e}/skills/autocode/references/init.md`], 1450]],
+    [`autocode run (${e})`, [[`runtime/${e}/skills/autocode/SKILL.md`, `runtime/${e}/skills/autocode/references/run.md`], 3650]],
+    [`autocode init (${e})`, [[`runtime/${e}/skills/autocode/SKILL.md`, `runtime/${e}/skills/autocode/references/init.md`], 1450]],
   ])),
 };
 
@@ -45,12 +45,5 @@ for (const [name, [files, cap]] of Object.entries(CHAINS)) {
   const n = files.reduce((sum, f) => sum + words(f), 0);
   if (n > cap) bad++;
   console.log(`  ${n <= cap ? "✓" : "✗"} ${name} ${n} words (cap ${cap})`);
-}
-// Texts shipped in both matt-loop roots; the copies must not drift.
-const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
-for (const [file, label] of [["skills/matt-fix/SKILL.md", "matt-fix"], ["skills/matt-design/SKILL.md", "matt-design"], ["skills/matt-design/references/spec-contract.md", "matt-design spec contract"]]) {
-  const same = read(`plugins/matt-loop-codex/${file}`) === read(`plugins/matt-loop-claude/${file}`);
-  if (!same) bad++;
-  console.log(`  ${same ? "✓" : "✗"} ${label} identical in both editions`);
 }
 process.exit(bad ? 1 : 0);

@@ -1,7 +1,7 @@
 {
   "name": "weed-plugins",
-  "version": "9.6.5",
-  "description": "weedmo's AI-CLI skill packs - Claude Code setup plus matt-loop and auto-loop for supported coding agents",
+  "version": "10.0.0",
+  "description": "Design, implement, debug, optimize and ship with shared verification and reporting.",
   "type": "module",
   "bin": {
     "weed-plugins": "scripts/install.mjs"
@@ -24,6 +24,6 @@
   "author": "weedmo",
   "license": "MIT",
   "scripts": {
-    "test": "node scripts/check-versions.mjs && node scripts/check-words.mjs && node scripts/check-removed.mjs && node scripts/check-frontmatter.mjs && node scripts/scan-skills.mjs && python3 -m unittest skills/loop-report/tests/test_deliver.py skills/loop-report/tests/test_autocode_view.py && node --test skills/model-routing/tests/test_gate_route.mjs skills/model-routing/tests/test_grok.mjs skills/model-routing/tests/test_codex_budget.mjs skills/review-gate/tests/test_rounds.mjs skills/review-gate/tests/test_rules.mjs skills/qa-gate/tests/test_run_scenarios.mjs skills/pr-visual/tests/test_record.mjs skills/pr-visual/tests/test_changes.mjs skills/hc-workers/tests/test_hc_worker.mjs scripts/tests/test_check_removed.mjs scripts/tests/test_scan_skills.mjs scripts/tests/test_check_frontmatter.mjs"
+    "test": "node scripts/entries.mjs --check && node scripts/check-versions.mjs && node scripts/check-words.mjs && node scripts/check-removed.mjs && node scripts/check-frontmatter.mjs && node scripts/scan-skills.mjs && python3 -m unittest runtime/skills/loop-report/tests/test_deliver.py runtime/skills/loop-report/tests/test_autocode_view.py && node --test runtime/skills/model-routing/tests/test_gate_route.mjs runtime/skills/model-routing/tests/test_grok.mjs runtime/skills/model-routing/tests/test_codex_budget.mjs runtime/skills/review-gate/tests/test_rounds.mjs runtime/skills/review-gate/tests/test_rules.mjs runtime/skills/qa-gate/tests/test_run_scenarios.mjs runtime/skills/pr-visual/tests/test_record.mjs runtime/skills/pr-visual/tests/test_changes.mjs runtime/skills/hc-workers/tests/test_hc_worker.mjs scripts/tests/test_check_removed.mjs scripts/tests/test_scan_skills.mjs scripts/tests/test_check_frontmatter.mjs scripts/tests/test_unified.mjs"
   }
 }

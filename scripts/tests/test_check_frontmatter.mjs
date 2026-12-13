@@ -3,9 +3,8 @@ import assert from "node:assert/strict";
 import { check, frontmatter, MAX_BYTES } from "../check-frontmatter.mjs";
 
 const interactive = [
-  "skills/setup/SKILL.md",
-  ...["claude", "codex"].flatMap((e) =>
-    ["grilling", "improve-codebase-architecture", "matt-design", "matt-fix"].map((s) => `plugins/matt-loop-${e}/skills/${s}/SKILL.md`)),
+  "runtime/skills/setup/SKILL.md",
+  ...["grilling", "improve-codebase-architecture", "matt-design", "matt-fix"].map((s) => `runtime/skills/${s}/SKILL.md`),
 ];
 const ok = "---\nname: x\nbackground: false\n---\nbody";
 const run = (files) => check(Object.keys(files), (f) => files[f]);
@@ -25,5 +24,5 @@ test("a skill whose frontmatter is over the cap is reported", () => {
 
 test("an interactive skill without background: false is reported", () => {
   assert.deepEqual(run(base), []);
-  assert.deepEqual(run({ ...base, "skills/setup/SKILL.md": "---\nname: setup\n---\n" }), ["skills/setup/SKILL.md lacks `background: false`"]);
+  assert.deepEqual(run({ ...base, "runtime/skills/setup/SKILL.md": "---\nname: setup\n---\n" }), ["runtime/skills/setup/SKILL.md lacks `background: false`"]);
 });

@@ -1,7 +1,7 @@
 {
   "name": "weed-harness",
-  "version": "9.6.5",
-  "description": "Shared progress pages, model routing, completion gates, and Claude Code hooks. Design conversations and autonomous execution live in matt-loop.",
+  "version": "10.0.0",
+  "description": "Design, implement, debug, optimize and ship with shared verification and reporting.",
   "author": {
     "name": "weedmo"
   },
@@ -14,7 +14,6 @@
     "loop",
     "productivity"
   ],
-  "agents": [],
-  "skills": "./skills/",
+  "skills": "./adapters/claude/skills/",
   "types": "./types/index.d.ts"
 }

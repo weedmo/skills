@@ -1,8 +1,8 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "weed-plugins",
-  "description": "Weed's Claude Code harness - one repo, per-loop plugins",
-  "version": "9.6.5",
+  "description": "Design, implement, debug, optimize and ship with shared verification and reporting.",
+  "version": "10.0.0",
   "owner": {
     "name": "weedmo"
   },
@@ -10,8 +10,8 @@
     {
       "name": "weed-harness",
       "source": "./",
-      "description": "Shared progress pages and loop views, routing, completion gates, and Claude hooks.",
-      "version": "9.6.5",
+      "description": "Design, implement, debug, optimize and ship with shared verification and reporting.",
+      "version": "10.0.0",
       "author": {
         "name": "weedmo"
       },
@@ -21,35 +21,6 @@
         "harness",
         "loop",
         "productivity"
-      ]
-    },
-    {
-      "name": "matt-loop",
-      "source": "./plugins/matt-loop-claude",
-      "description": "Self-grilling matt-design with an HTML plan to confirm; matt-auto implements the confirmed spec directly and ends on the completion gates the spec lists. Requires weed-harness 9.2+.",
-      "version": "9.0.3",
-      "author": {
-        "name": "weedmo"
-      },
-      "category": "productivity",
-      "tags": [
-        "codex",
-        "interview",
-        "loop"
-      ]
-    },
-    {
-      "name": "auto-loop",
-      "source": "./plugins/auto-loop-claude",
-      "description": "Autonomous loop, Claude Code edition - autocode (hypothesis-driven parallel code improvement) with an Artifact experiment board; kept changes end as one PR. Requires weed-harness 9.6+",
-      "version": "6.3.0",
-      "author": {
-        "name": "weedmo"
-      },
-      "category": "productivity",
-      "tags": [
-        "loop",
-        "autonomous"
       ]
     }
   ]

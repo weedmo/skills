@@ -28,10 +28,9 @@ export const REMOVED = {
   "design-map": [
     "scripts/install.mjs",
     "README.md",
-    "plugins/matt-loop-claude/skills/matt-auto/SKILL.md",
-    "plugins/matt-loop-codex/skills/matt-auto/SKILL.md",
-    "plugins/matt-loop-claude/skills/matt-design/references/spec-contract.md",
-    "plugins/matt-loop-codex/skills/matt-design/references/spec-contract.md",
+    "runtime/claude/skills/matt-auto/SKILL.md",
+    "runtime/codex/skills/matt-auto/SKILL.md",
+    "runtime/skills/matt-design/references/spec-contract.md",
   ],
 };
 

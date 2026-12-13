@@ -122,72 +122,12 @@ They are different axes, not synonyms.
 
 ---
 
-## 5. Cross-agent loop skills
+## 5. Unified harness
 
-Long-running delegated loops share one runtime, shipped in **weed-harness** (repo root
-`skills/`, installed on every platform):
-
-- **loop-report** — the live progress page of a run and its delivery (system opener →
-  path), plus autocode's view under `views/autocode` with its templates and prompts
-- **model-routing** — Codex · OpenCode · hc only: the Default / Deep task tiers plus the review/QA rule table (`gate-route.mjs`), with the model and
-  reasoning-effort pair per platform (Codex `spawn_agent` by role name — the roles live in
-  `~/.codex/agents/*.toml` and also pin tier and verbosity —, Claude Code agents, OpenCode, hc
-  agent commands) and the escalation ladder (`matt-deep-max` / `strategist-max` as the one
-  `max` rung); `codex-budget.mjs` takes Codex out of review/QA routes and pr-visual's build
-  while its plan use is at the cap
-- **hc-workers** — how the loops run subagents as Herdr workers on both platforms: hc templates
-  generated from the role files, one visible tab per run, file-based reports, a bounded wait loop
-- **loop-gates** — how the loops use the upstream unlazy skill so "done" is a re-verified
-  ledger, not a report
-- **review-gate** — cross-model review node: one reviewer from the writer's other family (Codex, or Claude for Codex-written code) reviews on the route
-  `model-routing/scripts/gate-route.mjs` returns, findings and triage as JSON under `.review/`,
-  a verdict that counts only for the reviewed HEAD; the reviewer gets the repo rules
-  (`REVIEW.md`, `AGENTS.md`, `CLAUDE.md`, …) as they are at the base (`scripts/rules.mjs`)
-- **qa-gate** — behavioural QA node: acceptance criteria as re-runnable scenario scripts against
-  the running app, evidence under `.qa/`, judged criteria as manual gates
-- **pr-visual** — As-Is / To-Be change-point page before every loop PR, built by Codex: change points
-  side by side, flow diagrams, web recordings inlined; shown as an Artifact (Codex via `deliver.py`, else
-  locally). The PR body gets text only
-- **rust-rewrite** — every platform: oracle-first rewrite or port of any codebase to Rust (profile →
-  frozen differential gates → boundary design → stepwise port → equivalence + scaling benchmarks),
-  with per-language pitfall references (Python/PyO3, C/C++, Go, JS/TS, JVM, C#). Optional
-  `fast-anything` path for a few hot pure functions when that CLI is available; rust-rewrite
-  gates it does not cover still apply.
-- **html-plan** — vendored unchanged from plannotator/effective-html (MIT): renders matt-design's
-  spec as one HTML plan page (`reports/<slug>-plan.html`) for the user to confirm or correct
-- **setup** — Claude Code only: user-level setup of the statusLine HUD and the opt-in hooks
-  (`language-rule`, `auto-update`); idempotent, installs no skills or plugins (`/setup`)
-
-On top of it, two loops with different graphs:
-
-- **matt-loop** (`plugins/matt-loop-claude/skills/` on Claude Code, `plugins/matt-loop-codex/skills/` elsewhere; the `antigravity` platform gets only `pr-babysit`): **matt-design** is the plan session (it also renders the current design as a page on request); **matt-auto** executes a confirmed
-  matt-design spec directly in the session itself (its steps built and verified in order, then the
-  completion gates the spec lists: verification, plus `review-gate` and `qa-gate` when listed; optional
-  PR via `--dev`/`--main` with the `pr-visual` As-Is / To-Be page, see
-  `matt-auto/references/ship.md`); **pr-babysit** (Codex edition only; Claude Code uses the built-in `/ship` / `/steward`) shepherds one open PR without merging and
-  resolves an active merge/rebase (`references/merge-conflicts.md`)
-  The same matt-loop plugin also ships the mattpocock engineering skills (synced from
-  mattpocock/skills), each at one point of the pipeline in §6:
-  - clarify / design — **grilling** (stress-test a plan or decision one question at a time),
-    **domain-modeling** (project glossary `GLOSSARY.md` and ADRs), **codebase-design** (deep-module vocabulary; the
-    shared reference for design and refactor skills)
-  - execute — **tdd** (red-green-refactor, one vertical slice at a time)
-  - debug / improve — **diagnosing-bugs** (the reproduce → hypothesise → verify loop `matt-fix`
-    starts from), **improve-codebase-architecture** (scan for deepening candidates as an HTML
-    report; `matt-fix --improve` applies the pick), **matt-fix** (fix loop for a bug or picked
-    candidate)
-  - deliver — **pr** (PR body)
-  - around — **writing-for-agents** (write or edit skills, `AGENTS.md`, `CLAUDE.md`)
-- **auto-loop** (`plugins/auto-loop-claude/skills/` on Claude Code, `plugins/auto-loop-codex/skills/` elsewhere): **autocode** runs a hypothesis-driven parallel
-  improvement loop (`init --spec` replaces its interview with a matt-design spec; each experiment
-  gets a fixed `experiment_minutes`), publishing its experiment board (expected vs actual delta,
-  prediction hit rate) through loop-report and ending in a PR of the kept changes (one squash
-  commit each, on a worktree branch; `run --pr <base>` / `--no-pr`)
-- **graft** (`graft mcp`, registered in `~/.codex/config.toml` by `auto-update.sh`) stays a standalone install
-
-Native plugin and npx installation availability differs by platform; see the repository README.
-
----
+Both hosts load weed-harness. See [the entry points](../README.md) and
+[shared guide](../runtime/guide.md). Method names in this map refer to internal
+procedures under runtime/skills. The platform procedures live under
+runtime/claude/skills and runtime/codex/skills. Only adapters expose commands.
 
 ## 6. The canonical pipeline (substantial work)
 

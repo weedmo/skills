@@ -47,9 +47,7 @@ this list looks stale. Today it is:
 4. **`$REPO/.claude-plugin/marketplace.json`** → the `weed-harness` entry's `version`
 5. **`$REPO/package.json`** → `"version": "NEW_VERSION"` (the npx installer's version)
 
-Only the `weed-harness` entry moves — `matt-loop` and `auto-loop` carry their own
-versions. Then **run the suite before committing**, because CI runs the same one
-and a half-bumped release fails it:
+Run `node scripts/version.mjs NEW_VERSION` and verify before committing.
 
 ```bash
 cd $REPO && npm test
@@ -63,7 +61,7 @@ matt-auto chain over. Fix and re-run until green; never raise a cap.
 
 ```bash
 cd $REPO
-git add .claude-plugin .codex-plugin package.json
+git add README.md docs/skills-hooks-reference.html .claude-plugin .codex-plugin package.json
 git commit -m "chore: bump version to NEW_VERSION"
 ```
 
@@ -123,7 +121,7 @@ if [ -n "$CODEX_MKT" ] && [ -d "$CODEX_MKT/.git" ] && command -v codex >/dev/nul
   if [ "$(git -C "$CODEX_MKT" branch --show-current)" = "main" ] \
      && [ -z "$(git -C "$CODEX_MKT" status --porcelain)" ] \
      && git -C "$CODEX_MKT" merge -q --ff-only origin/main; then
-    for p in weed-harness matt-loop auto-loop; do
+    for p in weed-harness; do
       grep -q "\"$p@weed-plugins\"" "$CODEX_CFG" && codex plugin add "$p@weed-plugins"
     done
     echo "Codex synced: $(git -C "$CODEX_MKT" log --oneline -1)"
@@ -137,9 +135,7 @@ fi
 
 ### 8. Cache Update
 
-Update the local plugin cache so the new versions are immediately available —
-weed-harness, plus matt-loop and auto-loop when installed. Those two carry their own
-versions; a plugin whose version did not move is left alone.
+Update the unified weed-harness cache.
 
 **Keep the version being replaced.** A running Claude Code session resolves skill
 paths when it starts and keeps reading that version's directory until it restarts;
@@ -151,10 +147,7 @@ next release.
 INSTALLED=~/.claude/plugins/installed_plugins.json
 [ -f "$INSTALLED" ] || echo "WARNING: installed_plugins.json not found — skipping"
 
-# name:source — weed-harness is the repo root; the loops ship their Claude edition.
-for spec in "weed-harness:$REPO" \
-            "matt-loop:$REPO/plugins/matt-loop-claude" \
-            "auto-loop:$REPO/plugins/auto-loop-claude"; do
+for spec in "weed-harness:$REPO"; do
   [ -f "$INSTALLED" ] || break
   name=${spec%%:*}; src=${spec#*:}
   CACHE_BASE=~/.claude/plugins/cache/weed-plugins/$name
@@ -221,7 +214,7 @@ print('✓ installed_plugins.json version matches' if v == 'NEW_VERSION'
 " 2>/dev/null || echo "✗ Could not verify installed_plugins.json"
 
 # Previous versions kept for open sessions
-for p in weed-harness matt-loop auto-loop; do
+for p in weed-harness; do
   [ -d ~/.claude/plugins/cache/weed-plugins/$p ] && echo "$p: $(ls ~/.claude/plugins/cache/weed-plugins/$p | tr '\n' ' ')← cached (new + the one replaced)"
 done
 
