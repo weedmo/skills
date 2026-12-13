@@ -3,7 +3,7 @@
 Resolve an internal `$name` or `/name` reference by reading `skills/<name>/SKILL.md`
 relative to this file when that step is reached. Scripts, views and assets live
 beside that document. Use the same rule in nested references. The public commands
-matt-design, matt-auto, matt-fix, autocode and the platform-specific setup (Claude)
+matt-design, matt-auto, matt-fix, autocode, pair-loop and the platform-specific setup (Claude)
 or pr-babysit (Codex) belong to weed-harness. Retain external tools such as pstack
 and unlazy. Claude uses its built-in steward for PR monitoring.
 

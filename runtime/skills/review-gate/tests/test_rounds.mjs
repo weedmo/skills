@@ -129,6 +129,8 @@ test('cross-model by reviewer family: grok on mixed work, both families on mixed
     ['grok', [grok], false],
     ['grok', [claude], true],
     ['claude', [grok, codex], true],
+    ['opencode', [{ family: 'opencode', model: 'google/gemini-3-pro', effort: null }], false],
+    ['gemini', [claude], true],
   ];
   for (const [writer, reviewers, expect] of cases) {
     const { dir, rd } = repo();

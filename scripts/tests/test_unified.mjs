@@ -9,7 +9,7 @@ import {invoke} from '../../runtime/measurements.mjs';
 const read = file => fs.readFileSync(file,'utf8');
 const json = file => JSON.parse(read(file));
 function checkEntries(dir, host) {
-  const expected=['autocode','matt-auto','matt-design','matt-fix',host==='claude'?'setup':'pr-babysit'];
+  const expected=['autocode','matt-auto','matt-design','matt-fix','pair-loop',host==='claude'?'setup':'pr-babysit'];
   assert.deepEqual(fs.readdirSync(dir).sort(),expected);
   for (const name of expected) {
     const entry=path.join(dir,name);

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../',import.meta.url));
 for (const host of ['claude','codex']) {
   const entries = {
-    'matt-design':'runtime', 'matt-fix':'runtime',
+    'matt-design':'runtime', 'matt-fix':'runtime', 'pair-loop':'runtime',
     'matt-auto':`runtime/${host}`, autocode:`runtime/${host}`,
     ...(host === 'claude' ? {setup:'runtime'} : {'pr-babysit':'runtime/codex'})
   };

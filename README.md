@@ -54,6 +54,7 @@ from the prior release.
 | matt-auto | Implement the confirmed spec and run the requested gates |
 | matt-fix | Reproduce a bug or investigate a structural improvement |
 | autocode | Run controlled experiments and keep measured improvements |
+| pair-loop | Loop two models you name: one implements and tests, the other verifies and reviews |
 | setup (Claude) | Configure the HUD and opt-in hooks |
 | pr-babysit (Codex) | Shepherd a PR to merge readiness. Claude uses its built-in steward |
 
