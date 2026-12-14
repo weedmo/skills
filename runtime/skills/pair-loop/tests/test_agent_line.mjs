@@ -61,6 +61,7 @@ test('extractFindings finds the answer in each envelope a CLI prints', () => {
   ];
   for (const raw of envelopes) assert.deepEqual(extractFindings(raw), [finding]);
   assert.deepEqual(extractFindings('{"findings": []}'), []);
+  assert.equal(extractFindings(JSON.stringify({ findings: [{ ...finding, axis: 'size' }] }))[0].axis, 'size');
   assert.throws(() => extractFindings('looks good to me'), /no \{"findings"/);
   assert.throws(() => extractFindings('{"findings":[{"file":"a","axis":"vibes","severity":"major","claim":"x","evidence":"y"}]}'), /invalid finding/);
 });

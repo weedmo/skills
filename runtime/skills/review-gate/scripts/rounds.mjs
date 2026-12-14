@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const AXES = ['standards', 'spec', 'correctness', 'security'];
+const AXES = ['standards', 'spec', 'correctness', 'security', 'size'];
 const SEVERITIES = ['blocker', 'major', 'minor'];
 export const BLOCKING = new Set(['blocker', 'major']);
 const rank = s => SEVERITIES.indexOf(s);

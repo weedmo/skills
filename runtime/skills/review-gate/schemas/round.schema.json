@@ -15,7 +15,7 @@
           "id": { "type": "string", "description": "Reuse the id of the same issue from the previous round; empty string for a new issue." },
           "file": { "type": "string" },
           "line": { "type": ["integer", "null"] },
-          "axis": { "type": "string", "enum": ["standards", "spec", "correctness", "security"] },
+          "axis": { "type": "string", "enum": ["standards", "spec", "correctness", "security", "size"] },
           "severity": { "type": "string", "enum": ["blocker", "major", "minor"] },
           "claim": { "type": "string" },
           "evidence": { "type": "string", "description": "Quoted code, spec line, or command output from this session." }
