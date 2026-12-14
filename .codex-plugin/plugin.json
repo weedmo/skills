@@ -1,6 +1,6 @@
 {
   "name": "weed-harness",
-  "version": "10.1.0",
+  "version": "10.1.1",
   "description": "Design, implement, debug, optimize and ship with shared verification and reporting.",
   "author": {
     "name": "weedmo",
