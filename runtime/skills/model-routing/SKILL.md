@@ -15,8 +15,8 @@ Classify work by difficulty and latency.
 | Default | gpt-6-luna / medium | opus / medium | Small fixes, tests, mechanical conflicts |
 | Background | gpt-6.1-terra / medium | opus / medium | Bounded work where waiting is acceptable |
 | Standard | gpt-6.2-sol / low | opus / medium | Moderate reasoning with latency constraints |
-| Deep | gpt-6.2-astra / low | fable / high | Complex implementation, debugging, architecture |
-| Escalated / review | gpt-6.2-astra / xhigh | Deep | Difficult unresolved reasoning; independent review |
+| Deep | gpt-6.3-astra / low | fable / high | Complex implementation, debugging, architecture |
+| Escalated / review | gpt-6.3-astra / xhigh | Deep | Difficult unresolved reasoning; independent review |
 
 - **Gemini priority.** For design-page support and OpenCode large-context slots, read [Gemini priority](references/gemini-priority.md): strongest available Gemini, maximum supported thinking/budgets, Grok-then-Codex continuation on quota exhaustion. Review follows the workflow.
 - **Allowed Codex pairs.** Only the pairs above and the matt-loop overrides below for Codex execution, including hc and fallback. Claude Code retains native pairs. Astra `xhigh` means extra high; legacy `-max` roles never mean Astra's literal `max`.
