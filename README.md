@@ -1,4 +1,4 @@
-# weed-harness 10.1.1
+# weed-harness 10.1.2
 
 One plugin ships design, implementation, debugging and optimization workflows.
 The marketplace and installer keep the name `weed-plugins` for existing users.
