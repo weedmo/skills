@@ -6,8 +6,8 @@ description: "Two-model loop with the models you name: one implements and tests,
 # pair-loop
 
 Two roles, two models, one loop. The **implementer** writes code and tests. The
-**reviewer** never edits: it checks the diff and the verification output and reports
-findings. You, the session, coordinate: you run the verify commands, commit, and carry
+**reviewer** never edits: it checks the diff and the verification output, checks that
+the change is no larger than it has to be, and reports findings. You, the session, coordinate: you run the verify commands, commit, and carry
 files between the two. The state, the PASS/CONTINUE/STOP decision and the gate are
 `$review-gate`'s (`.review/<unit>/`, `rounds.mjs`, `verdict.mjs`); only the model choice
 differs: here the user names both models and `gate-route.mjs` is not used.
@@ -51,7 +51,9 @@ differs: here the user names both models and `gate-route.mjs` is not used.
 3. **Review.** Copy the rules with
    `node <review-gate>/scripts/rules.mjs <base> .review/<unit>/rules`. Fill
    [the reviewer prompt](references/prompts.md) into `review-<n>.txt` and append the
-   material itself: the output of `git diff <base>...HEAD`, then `verify-<n>.log`. A
+   material itself: the output of `git diff <base>...HEAD` under its `--shortstat` line,
+   then `verify-<n>.log`. The reviewer's size check (axis `size`) returns code that can
+   be smaller to the implementer like any other finding. A
    reviewer that cannot open a file invents its content, so the diff and the log
    travel inside the prompt, never as paths. Then
    `agent-line.mjs line --role review --agent <agent> --prompt <file> --out .review/<unit>/review-<n>.raw --schema <review-gate>/schemas/round.schema.json`
@@ -76,9 +78,9 @@ verdict is bound to HEAD, so a commit after the last review makes it stale.
 
 ## Report
 
-The pair (role, cli, model, effort), rounds used, each round's verify result and
-blocker/major count, the open and minor findings with file:line, and
-`git diff --shortstat <base>..HEAD`.
+The pair (role, cli, model, effort), rounds used, each round's verify result,
+blocker/major count and `--shortstat` (so the size trend shows), the open and minor
+findings with file:line, and `git diff --shortstat <base>..HEAD`.
 
 ## Red flags
 
