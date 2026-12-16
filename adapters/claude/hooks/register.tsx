@@ -11,7 +11,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { BoardState, LoopData } from '../types'
+import type { BoardState, LoopData } from '../../../types'
 
 const PANE = 'board'
 const POLL_MS = 3000

@@ -1,4 +1,4 @@
-# weed-harness 10.1.2
+# weed-harness 10.1.3
 
 One plugin ships design, implementation, debugging and optimization workflows.
 The marketplace and installer keep the name `weed-plugins` for existing users.
@@ -98,12 +98,12 @@ upstream sync workflows share this version writer.
 
 ### The mod (Claude Code 2.1.287+)
 
-`hooks/register.tsx` makes weed-harness a [Claude Code mod](https://code.claude.com/docs/en/plugins/mods/overview): a hooks module that runs inside Claude Code and can draw in the interface. It adds two things, both Claude Code-only; every other platform is untouched.
+`adapters/claude/hooks/register.tsx` makes weed-harness a [Claude Code mod](https://code.claude.com/docs/en/plugins/mods/overview): a hooks module that runs inside Claude Code and can draw in the interface. It adds two things, both Claude Code-only; every other platform is untouched.
 
 - **`/board`** — a pane beside the transcript showing the running loop from its `<slug>.data.json` (loop-report's common contract: state, current step, elapsed, blockers, gates, outcome). It follows the newest file under `.autocode/report/`, or the path given as `/board <path>`, polls it every 3 s while open, and opens by itself when a loop writes such a file. The Artifact page stays the shareable report; the pane is the in-terminal live view.
 - **Guard** — a `tool.call` hook on Bash that refuses `git push --force` (not `--force-with-lease`), `git reset --hard`, `git clean -f`, `git checkout/restore -- .`, and `rm -rf` on `/`, `~`, `*`, `.` or `..`. The deny text tells the model to ask first; after the user confirms, `HARNESS_GUARD=off <command>` runs it.
 
-`claude plugin validate .` and `claude plugin test .` (the tests in `hooks/register.test.tsx`) check the mod; `claude --plugin-dir .` runs the working copy in place of the installed one.
+`claude plugin validate .` and `claude plugin test .` (the tests in `adapters/claude/hooks/register.test.tsx`) check the mod; `claude --plugin-dir .` runs the working copy in place of the installed one.
 
 ## Docs
 
