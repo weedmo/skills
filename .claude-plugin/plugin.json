@@ -1,6 +1,6 @@
 {
   "name": "weed-harness",
-  "version": "10.1.2",
+  "version": "10.1.3",
   "description": "Design, implement, debug, optimize and ship with shared verification and reporting.",
   "author": {
     "name": "weedmo"
@@ -15,5 +15,6 @@
     "productivity"
   ],
   "skills": "./adapters/claude/skills/",
+  "hooks": "./adapters/claude/hooks/hooks.json",
   "types": "./types/index.d.ts"
 }

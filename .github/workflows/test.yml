@@ -48,7 +48,7 @@ jobs:
       - name: install the Claude Code CLI (validate needs no login)
         run: npm install -g @anthropic-ai/claude-code@2.1.337
       # without --strict: its remaining warnings are the root CLAUDE.md (the repo's
-      # own rules, not plugin context) and a type warning in hooks/register.test.tsx.
+      # own rules, not plugin context) and a type warning in adapters/claude/hooks/register.test.tsx.
       # A bin/ folder at the root (claude.ai refuses such a plugin) still fails here.
       - name: claude plugin validate
         run: |
@@ -57,3 +57,5 @@ jobs:
           if [ -e bin ] || grep -q '❯ bin:' <<<"$out"; then
             echo "::error::weed-harness root has a bin/ folder; keep executables in scripts/"; exit 1
           fi
+      - name: Test Claude board and command guard
+        run: claude plugin test .

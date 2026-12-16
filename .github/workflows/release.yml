@@ -22,6 +22,8 @@ jobs:
             [ "$v" = "$TAG_VER" ] || { echo "::error::Version mismatch: tag=$TAG_VER got=$v"; exit 1; }
           done
           echo "All versions match: $TAG_VER"
+      - name: Check marketplace hook isolation
+        run: node --test scripts/tests/test_plugin_hooks.mjs
       - name: Package plugin
         run: |
           tar -czf /tmp/weed-harness-${GITHUB_REF_NAME#v}.tar.gz \

@@ -132,3 +132,9 @@ served to agents over MCP. The goal is **token savings** for agent retrieval and
   only (no SQL, docs, or config), and actual edits / deep logic verification still
   require reading the real source — the graph narrows that reading, it does not
   replace it.
+
+## Plugin compatibility
+
+| Rule | Enforcement |
+| --- | --- |
+| Keep Claude modules under `adapters/claude/` and reference them from the Claude manifest. Codex auto-loads `hooks/hooks.json` at the shared marketplace root. | `scripts/tests/test_plugin_hooks.mjs` in npm test and release CI, plus `claude plugin test .` in CI |

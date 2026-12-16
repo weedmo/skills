@@ -19,7 +19,7 @@ weed-harness 설치에 모든 루프가 포함됩니다. setup은 HUD와 훅만 
 
 ## 왜 필요한가
 
-Claude Code 플러그인은 `skills/`, `hooks/hooks.json` 등을 자동으로 등록하지만:
+Claude Code 플러그인은 `skills/`, `adapters/claude/hooks/hooks.json` 등을 자동으로 등록하지만:
 
 - **`statusLine`** 은 사용자의 `~/.claude/settings.json`에 직접 등록되어야 함
 - 일부 hook (language-rule, auto-update) 은 의도적으로 plugin hooks.json에 안 넣음 → opt-in으로 사용자가 등록
