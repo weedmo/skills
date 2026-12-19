@@ -59,13 +59,10 @@ jobs:
           fi
           git tag "v${VER}"
           git push --atomic origin HEAD:main "v${VER}"
-      - name: Package plugin
+      # Claude Code and Codex install from git, so the release carries notes only:
+      # one call, no half-published state for a rerun to miss.
+      - name: GitHub release
         if: steps.v.outputs.version != ''
-        run: tar -czf "/tmp/weed-harness-${{ steps.v.outputs.version }}.tar.gz" --exclude='.git' --exclude='.github' .
-      - uses: softprops/action-gh-release@v2
-        if: steps.v.outputs.version != ''
-        with:
-          tag_name: v${{ steps.v.outputs.version }}
-          generate_release_notes: true
-          make_latest: true
-          files: /tmp/weed-harness-*.tar.gz
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ steps.v.outputs.version }}" --verify-tag --generate-notes --latest
