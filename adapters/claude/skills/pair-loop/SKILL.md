@@ -1,6 +1,6 @@
 ---
 name: pair-loop
-description: "Two-model loop with the models you name: one implements and tests, a different one verifies and reviews read-only, and findings go back to the implementer until the review passes or the cycles run out. Any model a local CLI can run (claude, codex, grok, opencode, gemini), e.g. `pair-loop \"<task>\" --impl codex:gpt-6.2-sol@high --review claude:opus`. Use when the user wants the implementing model and the reviewing model split, or names the models for either role. For the built-in Claude/Codex routing use review-gate or matt-auto instead."
+description: "Goal-driven two-model loop: the model you name implements and tests, and this session is always the reviewer. The session first writes the goal as checks, then loops implement → verify → review until every goal check passes and no blocker/major finding is open, at most 10 rounds. Usage: `pair-loop \"<task>\" --impl codex:gpt-6.2-sol@high` (or `--spec <path>`). Use when the user wants work done by another model and checked by this one."
 ---
 
 Read [the shared guide](../../../../runtime/guide.md), then follow

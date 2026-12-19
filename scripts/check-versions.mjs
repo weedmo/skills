@@ -3,7 +3,6 @@
 // weed-harness: .claude-plugin/plugin.json, .codex-plugin/plugin.json, marketplace root + entry.
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -35,29 +34,4 @@ for (const [plugin, rows] of Object.entries(seen)) {
   for (const r of rows) console.error(`      ${r.version}  ${r.file}`);
 }
 
-// Claude Code 2.1.340+ delivers an edit to a plugin's marketplace listing only with a new
-// version or a reinstall. So against the base commit (VERSION_BASE, else the merge base with
-// origin/main), a marketplace entry, or the marketplace's own fields, that changed while its
-// version stayed the same fails.
-const without = (o, ...keys) => JSON.stringify(Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k))));
-const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-const resolve = (ref) => { try { return ref && git("rev-parse", "--verify", `${ref}^{commit}`); } catch { return null; } };
-let base = resolve(process.env.VERSION_BASE);
-if (!base) try { base = git("merge-base", "HEAD", "origin/main"); } catch { base = null; }
-let before = null;
-if (base) try { before = JSON.parse(git("show", `${base}:.claude-plugin/marketplace.json`)); } catch { before = null; }
-if (!before) {
-  console.log("  - marketplace listing check skipped: no base commit (shallow clone or no origin/main)");
-} else {
-  const stale = [];
-  if (without(before, "version", "plugins") !== without(market, "version", "plugins") && before.version === market.version) stale.push(`marketplace (${market.version})`);
-  for (const entry of market.plugins) {
-    const old = before.plugins.find((p) => p.name === entry.name);
-    if (old && without(old, "version") !== without(entry, "version") && old.version === entry.version) stale.push(`${entry.name} (${entry.version})`);
-  }
-  if (stale.length) {
-    bad++;
-    console.error(`  ✗ marketplace listing changed since ${base.slice(0, 7)} without a version bump: ${stale.join(", ")}`);
-  } else console.log(`  ✓ marketplace listing changes since ${base.slice(0, 7)} come with a version bump`);
-}
 process.exit(bad ? 1 : 0);

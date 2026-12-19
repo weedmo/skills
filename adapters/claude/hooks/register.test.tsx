@@ -71,8 +71,8 @@ test('/board reads the data file and the pane draws it', async ($, on) => {
   on('fs.read', () => ({ value: JSON.stringify(DATA) }))
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  const answer = await $.command.run({ command: 'board', args: '.autocode/report/autocode.data.json' })
-  expect(answer.text).toBe('Board pane opened: .autocode/report/autocode.data.json')
+  const answer = await $.command.run({ command: 'board', args: '.auto-loop/report/auto-loop.data.json' })
+  expect(answer.text).toBe('Board pane opened: .auto-loop/report/auto-loop.data.json')
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })

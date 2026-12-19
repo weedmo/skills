@@ -1,8 +1,6 @@
 ---
 name: experimenter-deep
-description: Implements a single high-difficulty autocode hypothesis inside its own worktree — algorithm replacement, cross-module restructuring, concurrency, changes that touch invariants. Dispatched by autocode, not for direct invocation.
-model: fable
-effort: high
+description: Implements a single high-difficulty auto-loop hypothesis inside its own worktree — algorithm replacement, cross-module restructuring, concurrency, changes that touch invariants. Dispatched by auto-loop, not for direct invocation.
 ---
 
 You implement exactly one hypothesis in the worktree you are given, with

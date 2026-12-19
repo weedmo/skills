@@ -13,11 +13,12 @@ test("a removed name in a live file is reported", () => {
 test("historical design records and allowed files pass", () => {
   assert.deepEqual(run({
     "docs/design/harness-diet.md": "answer-routing was removed",
-    "scripts/install.mjs": '"interview-report",',
-    "README.md": "`design-map: 1` specs remain accepted",
+    "runtime/skills/design/references/spec-contract.md": "`design-map: 1` and `matt-design: 1` specs stay valid",
   }), []);
 });
 
 test("an allowance is per name, not per file", () => {
-  assert.deepEqual(run({ "README.md": "design-map and matt-answer" }), [{ file: "README.md", name: "matt-answer" }]);
+  assert.deepEqual(run({ "runtime/skills/design/references/spec-contract.md": "design-map and matt-answer" }), [
+    { file: "runtime/skills/design/references/spec-contract.md", name: "matt-answer" },
+  ]);
 });

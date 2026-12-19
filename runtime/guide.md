@@ -3,7 +3,7 @@
 Resolve an internal `$name` or `/name` reference by reading `skills/<name>/SKILL.md`
 relative to this file when that step is reached. Scripts, views and assets live
 beside that document. Use the same rule in nested references. The public commands
-matt-design, matt-auto, matt-fix, autocode, pair-loop and the platform-specific setup (Claude)
+design, teach-me, pair-loop, auto-loop, fix-anything and the platform-specific setup (Claude)
 or pr-babysit (Codex) belong to weed-harness. Retain external tools such as pstack
 and unlazy. Claude uses its built-in steward for PR monitoring.
 
@@ -24,7 +24,7 @@ Repository instructions take precedence over generic formatting here and in the 
 
 ## Measurements
 
-For Rust ports and autocode runs, run the project's existing checks locally.
+For Rust ports and auto-loop runs, run the project's existing checks locally.
 Use the bundled compare_results tool on comparable repeated measurements with
 the same unit and direction. Use verify_equivalence for paired JSON fixture
 outputs and check_gates for recorded boolean verdicts. Keep the original logs

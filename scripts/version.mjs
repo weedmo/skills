@@ -9,7 +9,3 @@ if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) throw Error('Expected x.y.z or patch
 data.at(-1).plugins[0].version = version;
 data.forEach((item,i) => fs.writeFileSync(files[i], JSON.stringify({...item,version},null,2)+'\n'));
 
-for (const file of ['README.md','docs/skills-hooks-reference.html']) {
-  const text = fs.readFileSync(file,'utf8').replace(/weed-harness \d+\.\d+\.\d+/g,'weed-harness '+version);
-  fs.writeFileSync(file,text);
-}

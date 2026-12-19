@@ -57,7 +57,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
 
-# weed-harness - Global Rules
+# weed-harness - Rules for this repository
 
 ## Parallel Execution
 
@@ -98,13 +98,12 @@ reports and never edits):
 ## Fix Discipline (pstack)
 
 - A bug, regression, failing or flaky behaviour, or an `improve-codebase-architecture`
-  candidate to apply → `$matt-fix`: reproduce, prove the root cause, offer 2–4 options
+  candidate to apply → `$fix-anything`: reproduce, prove the root cause, offer 2–4 options
   with one recommended, and after the user's pick fix test-first, then pstack `correct`
   (the mistake class made impossible, its check shown red on the pre-fix code).
-- Every diff a loop produces gets pstack `no-comments` before review (matt-auto,
-  autocode, matt-fix).
-- A PR whose change is a state change a diagram or video cannot show gets As-Is / To-Be
-  statecharts from pstack `statechart` in `pr-visual`.
+- Every diff auto-loop or fix-anything produces gets pstack `no-comments` before review.
+- A PR whose change is a state change a diagram cannot show gets an As-Is / To-Be
+  statechart from pstack `statechart` on its `teach-me` page.
 
 # graft (code context graph)
 

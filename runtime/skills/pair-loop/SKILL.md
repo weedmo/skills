@@ -1,93 +1,88 @@
 ---
 name: pair-loop
-description: "Two-model loop with the models you name: one implements and tests, a different one verifies and reviews read-only, and findings go back to the implementer until the review passes or the cycles run out. Any model a local CLI can run (claude, codex, grok, opencode, gemini), e.g. `pair-loop \"<task>\" --impl codex:gpt-6.2-sol@high --review claude:opus`. Use when the user wants the implementing model and the reviewing model split, or names the models for either role. For the built-in Claude/Codex routing use review-gate or matt-auto instead."
+description: "Goal-driven two-model loop: the model you name implements and tests, and this session is always the reviewer. The session first writes the goal as checks, then loops implement → verify → review until every goal check passes and no blocker/major finding is open, at most 10 rounds. Usage: `pair-loop \"<task>\" --impl codex:gpt-6.2-sol@high` (or `--spec <path>`). Use when the user wants work done by another model and checked by this one."
 ---
 
 # pair-loop
 
-Two roles, two models, one loop. The **implementer** writes code and tests. The
-**reviewer** never edits: it checks the diff and the verification output, checks that
-the change is no larger than it has to be, and reports findings. You, the session, coordinate: you run the verify commands, commit, and carry
-files between the two. The state, the PASS/CONTINUE/STOP decision and the gate are
-`$review-gate`'s (`.review/<unit>/`, `rounds.mjs`, `verdict.mjs`); only the model choice
-differs: here the user names both models and `gate-route.mjs` is not used.
+Two roles. The **implementer** is the model the user names; it writes code and tests.
+The **reviewer** is you, this session: you never edit the code. You set the goal, run
+the checks, review the diff, and send findings back until the goal is met.
 
 `<pair-loop>` is this file's directory, `<review-gate>` is `../review-gate`.
 
 ## Inputs
 
-- The task: text, or `--spec <path>` (the spec is then the reviewer's fidelity reference).
-- `--impl <agent>` and `--review <agent>`, each `session` or `<cli>:<model>[@<effort>]`
-  with cli `claude | codex | grok | opencode | gemini`. OpenCode models are
-  `provider/model`, which reaches any provider it is configured for. A role left out is
-  `session`: you do that role yourself, in this conversation. Neither given → stop with
-  the usage line; do not pick models.
-- `--verify "<command>"` (repeatable). None given → the spec's verify commands, else the
+- The task: text, or `--spec <path>`.
+- `--impl <cli>:<model>[@<effort>]`, cli `claude | codex`. Missing → stop with the usage
+  line; never pick a model.
+- `--verify "<command>"` (repeatable). None → the spec's verify commands, else the
   repository's own test command; say which you took.
-- `--cycles N` — fix cycles, default 3.
+- `--max N` — rounds, default 10.
 
 ## Start
 
-1. `node <pair-loop>/scripts/agent-line.mjs check --impl <agent> --review <agent>`. It
-   refuses one model in both roles. Print the pair in one line.
+1. `node <pair-loop>/scripts/agent-line.mjs --impl <agent> --prompt /dev/null --out /dev/null`
+   checks the agent. A CLI not on PATH stops the run with its name.
 2. Require a clean working tree and note `base` (`git rev-parse HEAD`). `unit` is
    `pair-<slug>`; create `.review/<unit>/` and keep `.review/` out of git through
    `.git/info/exclude`.
-3. A named CLI that is not on PATH stops the run here with its name. Never substitute
-   another model for a role.
+3. **Write the goal** to `.review/<unit>/goal.md`: numbered checks `G1…Gn`, each either a
+   command with its expected result or a statement you can confirm from the diff
+   ("`GET /users?page=2` returns the second page"). Take them from the task or the spec's
+   acceptance criteria; add the verify commands as checks. A goal you cannot check is
+   not a goal: rewrite it until it is. Show the goal to the user in one block and go on.
 
-## Loop (round n, from 1)
+## Loop (round n, from 1, at most `--max`)
 
 1. **Implement.** Fill [the implementer prompt](references/prompts.md) into
-   `.review/<unit>/impl-<n>.txt`: the task in round 1, the open findings and any failing
-   verify output afterwards. Get the line with
-   `agent-line.mjs line --role impl --agent <agent> --prompt <file> --out .review/<unit>/impl-<n>.log`
-   and run its `command` from the repository root. An implementer that is `session`
-   does the same work here instead. The implementer does not commit.
-2. **Verify.** Run every verify command yourself and save the output to
-   `.review/<unit>/verify-<n>.log`. A failure goes back to step 1 with that output; three
-   failed attempts in one round end the run as a handoff. On success commit the task's
-   changes by path, leaving out files a tool or hook dropped in the tree.
-3. **Review.** Copy the rules with
-   `node <review-gate>/scripts/rules.mjs <base> .review/<unit>/rules`. Fill
-   [the reviewer prompt](references/prompts.md) into `review-<n>.txt` and append the
-   material itself: the output of `git diff <base>...HEAD` under its `--shortstat` line,
-   then `verify-<n>.log`. The reviewer's size check (axis `size`) returns code that can
-   be smaller to the implementer like any other finding. A
-   reviewer that cannot open a file invents its content, so the diff and the log
-   travel inside the prompt, never as paths. Then
-   `agent-line.mjs line --role review --agent <agent> --prompt <file> --out .review/<unit>/review-<n>.raw --schema <review-gate>/schemas/round.schema.json`
-   and run it. Normalise the answer:
-   `agent-line.mjs wrap --agent <agent> review-<n>.raw review-<n>.json`. A wrap failure
-   gets one re-run with the error appended, then the run stops as `ERROR` with both
-   outputs kept. A reviewer that is `session` reads the same files and writes
-   `review-<n>.json` in the same shape, with its own family as `reviewer.family`.
-   Then `node <review-gate>/scripts/rounds.mjs merge .review/<unit> <n> .review/<unit>/review-<n>.json`.
-4. **Decide.** `node <review-gate>/scripts/rounds.mjs decide .review/<unit> --writer <implementer cli, or this session's family> --max-cycles <N>`
+   `.review/<unit>/impl-<n>.txt`: the task and goal in round 1, the open findings
+   afterwards. Get the line with
+   `agent-line.mjs --impl <agent> --prompt <file> --out .review/<unit>/impl-<n>.log`,
+   run its `command` from the repository root, and wait for it. The implementer does
+   not commit.
+2. **Commit.** Commit the task's changes by path, leaving out files a tool or hook
+   dropped in the tree. No change at all → the round's finding is "nothing changed".
+3. **Check the goal.** Run every command check yourself and save the output to
+   `.review/<unit>/verify-<n>.log`. Confirm every statement check against the diff.
+4. **Review.** Copy the rules with
+   `node <review-gate>/scripts/rules.mjs <base> .review/<unit>/rules`, then read
+   `git diff <base>...HEAD`, the files it touches, and the rules. Report:
+   - every goal check that fails, as axis `spec`, severity `blocker`, claim `G<k> fails`,
+     evidence the output or line that shows it;
+   - tests that would still pass with the required behaviour broken (`spec`, `major`);
+   - bugs, edge cases, security holes (`correctness` / `security`);
+   - code that can be smaller with every test still passing (`size`): code nothing uses,
+     logic written twice, an option or abstraction with one or no user. Name the lines
+     or show the smaller form; `major` when it removes more than a few lines;
+   - broken documented repository rules (`standards`).
+   Severity: blocker = wrong result, data loss, security hole, unmet goal; major = likely
+   bug or missing behaviour; minor = everything else. Reuse a finding's id when it
+   returns. Write `.review/<unit>/review-<n>.json` as
+   `{"reviewer": {"family": "<your family>", "model": "<your model>"}, "findings": [{"id", "file", "line", "axis", "severity", "claim", "evidence"}]}`, then
+   `node <review-gate>/scripts/rounds.mjs merge .review/<unit> <n> .review/<unit>/review-<n>.json`.
+5. **Decide.** `node <review-gate>/scripts/rounds.mjs decide .review/<unit> --writer <impl cli> --max-cycles <max - 1>`
    prints `review-gate: PASS | CONTINUE | STOP`.
-   - `PASS` → report. Minor findings are listed, not fixed.
-   - `STOP` → hand off with the open findings and the reasons. Never report it as done.
-   - `CONTINUE` → write `triage-<n>.json` (`$review-gate` step 4 shape): every blocker
-     and major is `fix`, except one the implementer's report rejected with a reason
-     that holds against the code, which is `reject` with that reason. Go to step 1
-     with `n + 1`.
+   - `PASS` → every goal check passes and nothing blocking is open: report.
+   - `CONTINUE` → write `triage-<n>.json` (`{"round": n, "decisions": [{"id", "severity", "decision": "fix" | "reject", "reason"}]}`):
+     every blocker/major is `fix`, unless the implementer's `REJECT` holds against the
+     code, then `reject` with that reason. Go to step 1 with `n + 1`.
+   - `STOP` → rounds used up, or a finding came back twice after fixes. Hand off with the
+     open findings and why. Never report it as done.
 
-The run is done only when
-`node <review-gate>/scripts/verdict.mjs .review/<unit>` prints `review-gate: PASS`: the
-verdict is bound to HEAD, so a commit after the last review makes it stale.
+Done only when `node <review-gate>/scripts/verdict.mjs .review/<unit>` prints
+`review-gate: PASS`: the verdict is bound to HEAD.
 
 ## Report
 
-The pair (role, cli, model, effort), rounds used, each round's verify result,
-blocker/major count and `--shortstat` (so the size trend shows), the open and minor
+The goal with each check's final state, the implementer (cli, model, effort), rounds
+used, per round the failing checks, blocker/major count and `--shortstat`, the minor
 findings with file:line, and `git diff --shortstat <base>..HEAD`.
 
 ## Red flags
 
-- Editing code yourself when the implementer is a named model, or letting the reviewer
-  write anything but its answer.
-- Swapping a model, or filling a missing role with the session, without the user saying so.
-- Passing the reviewer your summary of the change, or paths to the diff and the verify
-  log, instead of their text.
-- Reading a CLI's terminal screen instead of its output file.
-- One more cycle after `STOP` to "get it to pass".
+- Editing the code yourself. Every change goes through the implementer.
+- Weakening or dropping a goal check to reach PASS. Change the goal only with the user.
+- Swapping the implementer model without the user saying so.
+- Trusting the implementer's "tests pass": you run the checks.
+- One more round after `STOP`.

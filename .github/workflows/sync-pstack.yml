@@ -1,6 +1,6 @@
 name: Propose pstack lock bump
-# pstack is pinned to the commit in pstack.lock.json (install.mjs and the
-# SessionStart hook pin both Claude Code and Codex to it). Once a week this
+# pstack is pinned to the commit in pstack.lock.json (the
+# SessionStart hook pins both Claude Code and Codex to it). Once a week this
 # opens a PR that moves the lock to upstream main, so every pstack change —
 # hooks included — is read before it reaches an install.
 on:

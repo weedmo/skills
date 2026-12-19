@@ -1,4 +1,0 @@
-interface:
-  display_name: "Matt Auto"
-  short_description: "Implement a confirmed spec directly, ending on its completion gates"
-  default_prompt: "Use $matt-auto --spec docs/design/feature.md to implement it and pass its completion gates."

@@ -1,86 +1,9 @@
-# Credentials & secrets
-.credentials.json
-.credentials/
-
-# Debug logs
-debug/
-
-# Cache
-cache/
-
-# Session data
-projects/
-tasks/
-teams/
-
-# MCP config (may contain tokens)
-agents/.mcp.json
-
-# Misc
-statsig/
-*.lock
-
-# History & logs
-history.jsonl
-file-history/
-transcripts/
-shell-snapshots/
-
-# Local settings & state
-# settings.json — tracked unconditionally (statusLine, env, hooks, permissions)
-settings.local.json
-stats-cache.json
-paste-cache/
-telemetry/
-todos/
-plans/
-!docs/superpowers/plans/
-!docs/superpowers/specs/
-/plugins/
-!/plugins/
-/plugins/*
-!/plugins/matt-loop-claude/
-!/plugins/matt-loop-claude/**
-!/plugins/matt-loop-codex/
-!/plugins/matt-loop-codex/**
-!/plugins/auto-loop-claude/
-!/plugins/auto-loop-claude/**
-!/plugins/auto-loop-codex/
-!/plugins/auto-loop-codex/**
-
-# Runtime & OMC state
-.omc/
-.omc-config.json
-.session-stats.json
-mcp-needs-auth-cache.json
-# hud/ — tracked unconditionally (statusLine HUD scripts)
-ide/
-remote/
-backups/
-downloads/
-session-env/
-.claude/
-
-# gstack (installed via setup, not tracked)
-skills/gstack
-skills/gstack-*
-
-# Local state
-.backups/
-homunculus/
-mcp-health-cache.json
-metrics/
-sessions/
-
-# Backups & research (local only)
-*.backup.*
-research/
-skills/learned/
-skills/skill-stocktake/
-
-# vendored gstack browse: exclude heavy test fixtures (28M) from harness release
-skills/browse/test/
+# Local state the loops and tools write inside a checkout
+.review/
+.auto-loop/
+.unlazy/
 __pycache__/
+settings.local.json
 
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/

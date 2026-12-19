@@ -1,4 +1,3 @@
-import {changesHtml,validate} from './skills/pr-visual/scripts/changes.mjs';
 import { isDeepStrictEqual } from 'node:util';
 
 const array = items => ({type:'array', minItems:1, items});
@@ -13,14 +12,6 @@ function median(values) {
   return sorted.length%2 ? sorted[i] : sorted[i-1]/2 + sorted[i]/2;
 }
 export const tools = {
-  render_changes: tool('Render a PR change summary as HTML from supplied data without reading the checkout.', {
-    title:{type:'string'}, base:{type:'string'}, head:{type:'string'}, points:array({type:'object'})
-  }, ({title,base,head,points}) => {
-    const doc={title,points};
-    const errors=validate(doc);
-    if (errors.length) throw Error(errors.join(', '));
-    return {html:changesHtml({doc,points,meta:{unit:'PR',base,head},videos:''})};
-  }),
   compare_results: tool('Compare medians of two sample sets in the same unit.', {
     baseline:samples, candidate:samples, direction:{type:'string',enum:['lower','higher']}
   }, ({baseline,candidate,direction}) => {

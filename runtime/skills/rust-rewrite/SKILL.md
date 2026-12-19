@@ -26,12 +26,12 @@ fast-anything note if you take that path in step 1:
 This skill is the rulebook both sessions of the performance loop read
 (`docs/design/purpose-loops.md`):
 
-- **Plan session** (`$matt-design`, `kind: optimize`) runs steps 1–3 and writes the
+- **Plan session** (`$design`, `kind: experiment`) runs steps 1–3 and writes the
   spec's `metric` block: `command` is the step-2 benchmark printing one number,
   `guard` the differential harness, `forbidden` the frozen corpus and tests.
-- **Build session** runs `$autocode init --spec <path>`, then `run`. Steps 4–6 are its
+- **Build session** runs `$auto-loop init --spec <path>`, then `run`. Steps 4–6 are its
   experiments: one is kept only when the guard passes and the benchmark beats the
-  noise band. Step 7 is autocode's PR.
+  noise band. Step 7 is auto-loop's PR.
 
 Used on its own, outside a loop, follow steps 1–7 in order.
 

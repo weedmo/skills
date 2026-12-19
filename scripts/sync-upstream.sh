@@ -21,7 +21,6 @@ SKILLS=(
   grilling
   improve-codebase-architecture
   tdd
-  writing-for-agents
 )
 
 # Vendored skills that talk with the user: Claude Code (2.1.337+) must not send them to

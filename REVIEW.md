@@ -3,32 +3,26 @@
 Read by `review-gate` (from the base branch) and by Claude Code `/code-review`.
 Report a broken rule on the `standards` axis; `npm test` checks the mechanical part.
 
-## Shared runtime and adapters
+## Layout
 
-- Keep common procedures in runtime/skills. Check platform-specific behavior in
-  runtime/claude and runtime/codex. Regenerate the public entries with
-  `node scripts/entries.mjs` and check both hosts. Claude uses steward and setup.
-  Codex has pr-babysit.
+- Every procedure lives once in `runtime/skills`. Host differences are a sentence in
+  that procedure, not a second copy. Regenerate the public entries with
+  `node scripts/entries.mjs`.
 - Vendored Matt Pocock skills change only through `sync-upstream.sh`, never by hand.
 - A skill that talks with the user carries `background: false`, and every skill,
   command and agent frontmatter stays under 64 KB (`scripts/check-frontmatter.mjs`).
+- No model pinned in a procedure or role file: the user names models, else the session's
+  model runs.
 
 ## Word budgets
 
 - Caps in `scripts/check-words.mjs` are never raised. A skill near its cap moves
   path-specific text to `references/` instead of growing `SKILL.md`.
-- Run the word-count check on both platform procedures.
 
-## Versions agree
+## Versions
 
-- Every changed plugin is bumped once per PR, in all of its manifests and the
-  marketplace entry (`scripts/check-versions.mjs`): weed-harness in
-  `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, both marketplace fields
-  and `package.json`.
-- A weed-harness bump also updates the stamp in `docs/skills-hooks-reference.html` and
-  the README architecture heading.
-- A changed marketplace entry (description, tags, category, source) comes with that
-  plugin's version bump, or Claude Code users never see it (`scripts/check-versions.mjs`).
+- Do not bump versions in a PR; the Release workflow does it on merge
+  (`scripts/next-version.mjs`). The one exception is a major version the user asked for.
 
 ## Things that do not come back
 
