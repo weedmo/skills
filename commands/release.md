@@ -16,8 +16,10 @@ new, **patch** for everything else.
    push it. Never pick major on your own.
 3. `gh pr merge <n> --squash --delete-branch`. With `--major`, keep `[major]` in the
    squash message body.
-4. Wait for the Release run on main (`gh run list --workflow Release --limit 1`,
-   `gh run watch <id>`). A failed run stops here with its log tail.
+4. Take the merge commit (`gh pr view <n> --json mergeCommit -q .mergeCommit.oid`) and
+   wait for its Release run: `gh run list --workflow Release --commit <sha> --event push`
+   until it appears, then `gh run watch <id> --exit-status`. A failed run stops here
+   with its log tail.
 5. Update this PC: `claude plugin marketplace update weed-plugins && claude plugin update weed-harness@weed-plugins`.
    Codex and other PCs follow at their next session start (`hooks/auto-update.sh`).
 6. Report: the version, the release URL (`gh release view v<version> --json url`), and

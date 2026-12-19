@@ -31,13 +31,15 @@ PY
 )"
   if [ -n "$CODEX_MKT" ] && [ -d "$CODEX_MKT/.git" ]; then
     before="$(git -C "$CODEX_MKT" rev-parse HEAD 2>/dev/null)"
+    pending="$HOME/.agents/.codex-weed-harness-pending"
     if timeout 30 git -C "$CODEX_MKT" fetch -q origin 2>/dev/null && \
        [ "$(git -C "$CODEX_MKT" branch --show-current)" = "main" ] && \
        [ -z "$(git -C "$CODEX_MKT" status --porcelain)" ] && \
        git -C "$CODEX_MKT" merge -q --ff-only origin/main 2>/dev/null; then
-      if [ "$before" != "$(git -C "$CODEX_MKT" rev-parse HEAD)" ] && grep -q '"weed-harness@weed-plugins"' "$CODEX_CFG"; then
-        timeout 120 codex plugin add weed-harness@weed-plugins >/dev/null 2>&1 && \
-          echo "[auto-update] Codex weed-harness updated" || fail "codex plugin add weed-harness"
+      [ "$before" != "$(git -C "$CODEX_MKT" rev-parse HEAD)" ] && : > "$pending"
+      if [ -f "$pending" ] && grep -q '"weed-harness@weed-plugins"' "$CODEX_CFG"; then
+        timeout 120 codex plugin add weed-harness@weed-plugins >/dev/null 2>&1 && rm -f "$pending" && \
+          echo "[auto-update] Codex weed-harness updated" || fail "codex plugin add weed-harness; retried next session"
       fi
     else
       fail "Codex marketplace clone $CODEX_MKT is not a clean main that fast-forwards; update it by hand"
@@ -52,9 +54,11 @@ if [ -f "$plock" ] && [ -n "$PY" ]; then
   ccfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
   if [ -n "$psha" ] && command -v claude >/dev/null 2>&1; then
     cur="$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1])).get('pstack-claude',{}).get('source',{}).get('ref',''))" "$ccfg/plugins/known_marketplaces.json" 2>/dev/null)"
-    if [ "$cur" != "$psha" ]; then
+    marker="$HOME/.agents/.pstack-claude-repin"
+    if [ "$cur" != "$psha" ] || [ -f "$marker" ]; then
+      : > "$marker"
       timeout 60 claude plugin marketplace remove pstack-claude >/dev/null 2>&1
-      { timeout 120 claude plugin marketplace add "$prepo@$psha" && timeout 120 claude plugin install pstack@pstack-claude; } >/dev/null 2>&1 && \
+      { timeout 120 claude plugin marketplace add "$prepo@$psha" && timeout 120 claude plugin install pstack@pstack-claude; } >/dev/null 2>&1 && rm -f "$marker" && \
         echo "[auto-update] pstack pinned to ${psha:0:12} (claude)" || fail "pstack pin (claude); retried next session"
     fi
   fi
@@ -66,9 +70,11 @@ t=open(sys.argv[1]).read()
 m=re.search(r'^\[marketplaces\.pstack-claude\]\n((?:(?!\[).*\n?)*)',t,re.M)
 r=re.search(r'^ref\s*=\s*\"([^\"]*)\"',m.group(1),re.M) if m else None
 print(r.group(1) if r else '')" "$cxh/config.toml" 2>/dev/null)"
-    if [ "$cur" != "$psha" ]; then
+    marker="$HOME/.agents/.pstack-codex-repin"
+    if [ "$cur" != "$psha" ] || [ -f "$marker" ]; then
+      : > "$marker"
       timeout 60 codex plugin marketplace remove pstack-claude >/dev/null 2>&1
-      { timeout 120 codex plugin marketplace add "$prepo" --ref "$psha" && timeout 120 codex plugin add pstack@pstack-claude; } >/dev/null 2>&1 && \
+      { timeout 120 codex plugin marketplace add "$prepo" --ref "$psha" && timeout 120 codex plugin add pstack@pstack-claude; } >/dev/null 2>&1 && rm -f "$marker" && \
         echo "[auto-update] pstack pinned to ${psha:0:12} (codex)" || fail "pstack pin (codex); retried next session"
     fi
   fi
@@ -76,7 +82,11 @@ fi
 
 # --- 3. unlazy (auto-loop and pr-babysit gates) ---
 if command -v npx >/dev/null 2>&1; then
-  if ! ls "$HOME"/.claude/skills/unlazy/scripts/gate-check.mjs "$HOME"/.codex/skills/unlazy/scripts/gate-check.mjs "$HOME"/.agents/skills/unlazy/scripts/gate-check.mjs >/dev/null 2>&1; then
+  present=""
+  for d in "$HOME/.claude/skills/unlazy" "$HOME/.codex/skills/unlazy" "$HOME/.agents/skills/unlazy"; do
+    [ -f "$d/scripts/gate-check.mjs" ] && present=1 && break
+  done
+  if [ -z "$present" ]; then
     timeout 90 npx --yes skills add Leonxlnx/unlazy -g -y >/dev/null 2>&1 && echo "[auto-update] unlazy installed" || fail "unlazy install"
   elif daily unlazy; then
     timeout 90 npx --yes skills update unlazy -g -y >/dev/null 2>&1 && stamp unlazy || fail "unlazy update"

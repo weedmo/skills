@@ -35,7 +35,7 @@ The coordinator runs this loop until 3F terminates it. Every state change is wri
 loop:
   # 1. FILL — keep `parallel` experiments running
   frontier = hypotheses with status=pending whose depends_on are all keep, sorted by priority
-  for H in frontier while len(running) < parallel:
+  for H in frontier while len(running) < parallel and (max_experiments == 0 or experiments_done + len(running) < max_experiments):
       skip H if H.touches intersects touches of any running hypothesis
       dispatch(H)                              # 3D-1
   # 2. WAIT for the first completion (never for the whole batch)
