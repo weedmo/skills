@@ -15,8 +15,6 @@ jobs:
         with:
           node-version: 22
       - name: npm test (versions, word budgets, removed names, frontmatter, skill safety scan, unit tests)
-        env:
-          VERSION_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: npm test
       - name: render the auto-loop view fixture
         run: |
