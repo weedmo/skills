@@ -9,6 +9,7 @@ Five skills for working with AI coding agents in Claude Code and Codex.
 | `pair-loop` | A model you name builds; this session reviews against a goal, up to 10 rounds. |
 | `auto-loop` | Runs measured experiments on any number a command prints and keeps what helps. |
 | `fix-anything` | Reproduces a bug, proves the cause, fixes it, and makes it impossible to repeat. |
+| `zoom-out` | Steps back from a whole project, finds what you actually want, and proposes a much simpler version with proof. Runs only when called. |
 
 Claude Code also gets `setup` (status line and hooks); Codex gets `pr-babysit`.
 The usual path is `design` → `pair-loop`, or `design` → `auto-loop` for measured work.

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../',import.meta.url));
-const shared = ['design','teach-me','pair-loop','auto-loop','fix-anything'];
+const shared = ['design','teach-me','pair-loop','auto-loop','fix-anything','zoom-out'];
 const ENTRIES = {claude:[...shared,'setup'], codex:[...shared,'pr-babysit']};
 for (const [host,entries] of Object.entries(ENTRIES)) {
   const base = path.join(root,'adapters',host,'skills');

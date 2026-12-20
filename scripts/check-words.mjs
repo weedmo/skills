@@ -10,6 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CAPS = {
   "runtime/skills/design/SKILL.md": 500,
   "runtime/skills/teach-me/SKILL.md": 500,
+  "runtime/skills/zoom-out/SKILL.md": 550,
   "runtime/skills/pair-loop/SKILL.md": 850,
   "runtime/skills/auto-loop/SKILL.md": 750,
   "runtime/skills/fix-anything/SKILL.md": 950,
