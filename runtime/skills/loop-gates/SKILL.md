@@ -1,11 +1,11 @@
 ---
 name: loop-gates
-description: "How the delegated loops (pr-babysit, auto-loop) use the unlazy skill so that \"done\" is a measured verdict: one runnable GATES.md ledger per unit, coordinator-approved, re-verified with gate-check.mjs, a retry bound, hc boundaries. Reference skill, never invoked standalone."
+description: "How the delegated loops (pr-babysit, rsi-loop) use the unlazy skill so that \"done\" is a measured verdict: one runnable GATES.md ledger per unit, coordinator-approved, re-verified with gate-check.mjs, a retry bound, hc boundaries. Reference skill, never invoked standalone."
 ---
 
 # Loop gates (shared, on top of unlazy)
 
-A loop gets every unit of work back as a delegate's *report*, and a confident "done" is not evidence. unlazy turns completion into a ledger of runnable checks the coordinator re-executes itself; this file is the one convention for it, so a PR and an auto-loop run end the same way.
+A loop gets every unit of work back as a delegate's *report*, and a confident "done" is not evidence. unlazy turns completion into a ledger of runnable checks the coordinator re-executes itself; this file is the one convention for it, so a PR and an rsi-loop run end the same way.
 
 unlazy is not vendored: `npx skills add Leonxlnx/unlazy -g` installs it; the weed-harness `auto-update.sh` hook keeps it present.
 
@@ -22,7 +22,7 @@ Present → gates are on; the tally goes on the board. Missing → ask once whet
 
 ## The ledger
 
-One ledger per unit — a PR or an auto-loop run — at `.unlazy/<loop>/<unit>.GATES.md`, written **before** dispatch from the unit's own acceptance criteria:
+One ledger per unit — a PR or an rsi-loop run — at `.unlazy/<loop>/<unit>.GATES.md`, written **before** dispatch from the unit's own acceptance criteria:
 
 - One gate per required outcome. Runnable (`CHECK:` + `EXPECT:` — the repo's test/build/lint commands, `gh` for PR state, a metric script) wherever a command can decide; manual only when none can, its evidence then the user's explicit answer, never the delegate's.
 - `CHECK:` is code. The coordinator writes the commands and therefore approves the ledger itself (`node "$UNLAZY_DIR/scripts/gate-check.mjs" --approve <ledger>`); never approve one you did not write or read. Give every gate `CWD: <repo root relative to the ledger>` when the ledger lives outside the repo root (CHECK resolves relative to the ledger), and wrap regex expectations in `/…/`; otherwise EXPECT is a plain substring.

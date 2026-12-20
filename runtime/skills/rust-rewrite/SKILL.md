@@ -29,9 +29,9 @@ This skill is the rulebook both sessions of the performance loop read
 - **Plan session** (`$design`, `kind: experiment`) runs steps 1–3 and writes the
   spec's `metric` block: `command` is the step-2 benchmark printing one number,
   `guard` the differential harness, `forbidden` the frozen corpus and tests.
-- **Build session** runs `$auto-loop init --spec <path>`, then `run`. Steps 4–6 are its
+- **Build session** runs `$rsi-loop init --spec <path>`, then `run`. Steps 4–6 are its
   experiments: one is kept only when the guard passes and the benchmark beats the
-  noise band. Step 7 is auto-loop's PR.
+  noise band. Step 7 is rsi-loop's PR.
 
 Used on its own, outside a loop, follow steps 1–7 in order.
 

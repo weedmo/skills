@@ -1,5 +1,5 @@
 <!--
-  auto-loop view for the loop-report shell: the experiment board of a
+  rsi-loop view for the loop-report shell: the experiment board of a
   hypothesis-driven improvement run. render.py splices the <style> and
   <script> below into the shell; this file is never opened on its own. It
   registers window.LoopView (see loop-report's SKILL.md, "The view interface").
@@ -9,7 +9,7 @@
              pr?: { base, url },            // resolved PR base ("none" = off); url once 3F opens it
              metric: { name, direction: lower|higher, baseline, noiseBand, best, target },
              budget: { done, max, parallel, placement, experimentMinutes? },
-             strategist: { tier: deep|max, escalated, consecutiveDiscards },
+             strategist: { tier: session|deep|max, escalated, consecutiveDiscards },
              terminatedReason: null | budget_exhausted | target_reached | exhausted | plateau | paused },
       hypotheses: [ { id, seq?, claim, experiment, expectedDelta, expectedPct,
                       status: pending|running|measured|keep|discard|crash|conflict|interaction|cancelled,
@@ -137,7 +137,7 @@ window.LoopView = (function () {
     "budget_exhausted": "예산 소진", "target_reached": "목표 달성", "exhausted": "가설 소진",
     "plateau": "정체", "paused": "일시 중지"
   };
-  var TIER_LABEL = { "deep": "딥", "max": "맥스" };
+  var TIER_LABEL = { "session": "현재 세션", "deep": "딥", "max": "맥스" };
 
   // ── numbers ─────────────────────────────────────────────────
   function isNum(v) { return typeof v === "number" && isFinite(v); }

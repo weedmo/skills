@@ -7,12 +7,12 @@ this covers what only the experiment board knows about.
 import json
 
 DIRECTIONS = {"lower", "higher"}
-TIERS = {"deep", "max"}
+TIERS = {"session", "deep", "max"}
 STATUSES = {"pending", "running", "measured", "keep", "discard", "crash",
             "conflict", "interaction", "cancelled"}
 DIFFICULTIES = {"default", "deep"}
 TERMINATED = {"budget_exhausted", "target_reached", "exhausted", "plateau", "paused"}
-# These statuses come out of the coordinator's own measurement, so the number
+# These statuses come out of the independent verification, so the number
 # and the order it was measured in must both be there.
 MEASURED = {"keep", "discard", "conflict", "interaction"}
 
@@ -71,6 +71,8 @@ def validate(d):
     if d.get("outcome") is not None and reason is None:
         errors.append("outcome present but run.terminatedReason is null — the final regeneration names why the loop stopped")
 
+    active = []
+    kept = set()
     seen = set()
     for h in d.get("hypotheses", []) or []:
         if not isinstance(h, dict):
@@ -84,13 +86,17 @@ def validate(d):
             errors.append("duplicate hypothesis id: " + str(hid))
         seen.add(hid)
         st = h.get("status")
+        if st == "keep":
+            kept.add(hid)
+        if st in {"running", "measured"}:
+            active.append(h)
         if st not in STATUSES:
             errors.append("hypothesis %s has unknown status %r" % (hid, st))
         if h.get("difficulty") not in DIFFICULTIES:
             errors.append("hypothesis %s needs difficulty in %s" % (hid, sorted(DIFFICULTIES)))
         if st in MEASURED:
             if not _num(h.get("metric")):
-                errors.append("%s hypothesis %s needs a numeric metric (the coordinator's own measurement)" % (st, hid))
+                errors.append("%s hypothesis %s needs a numeric metric (the independent verification)" % (st, hid))
             if not isinstance(h.get("seq"), int) or isinstance(h.get("seq"), bool):
                 errors.append("%s hypothesis %s needs an integer seq (its row in results.tsv)" % (st, hid))
         if h.get("expectedPct") is not None and not _num(h.get("expectedPct")):
@@ -104,9 +110,29 @@ def validate(d):
         if st in MEASURED:
             # The prediction score and the time budget are read off these two.
             if not _num(h.get("expectedPct")):
-                errors.append("%s hypothesis %s needs expectedPct (the strategist's signed bet, for the hit rate)" % (st, hid))
+                errors.append("%s hypothesis %s needs expectedPct (the session’s signed bet, for the hit rate)" % (st, hid))
             if not _num(m):
                 errors.append("%s hypothesis %s needs minutes (dispatch to result file)" % (st, hid))
         if st == "crash" and not (h.get("obstacle") or h.get("note")):
             errors.append("crash hypothesis %s needs obstacle or note (what broke)" % hid)
+    done, limit, parallel = (budget.get(k) for k in ("done", "max", "parallel"))
+    if type(limit) is not int or limit < 0:
+        errors.append("run.budget.max must be a non-negative integer")
+    elif limit and type(done) is int and done + len(active) > limit:
+        errors.append("completed and active hypotheses exceed run.budget.max")
+    if type(parallel) is not int or not 1 <= parallel <= 4 or len(active) > parallel:
+        errors.append("run.budget.parallel must be 1–4 and cover all active hypotheses")
+    occupied = set()
+    for h in active:
+        for key in ("dependsOn", "touches"):
+            values = h.get(key)
+            if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+                errors.append("%s needs a list of strings for %s" % (h.get("id"), key))
+            elif key == "dependsOn":
+                if not kept.issuperset(values):
+                    errors.append("%s has unmet dependencies" % h.get("id"))
+            else:
+                if occupied.intersection(values):
+                    errors.append("%s overlaps another active hypothesis" % h.get("id"))
+                occupied.update(values)
     return errors

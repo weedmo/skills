@@ -80,7 +80,7 @@ print(r.group(1) if r else '')" "$cxh/config.toml" 2>/dev/null)"
   fi
 fi
 
-# --- 3. unlazy (auto-loop and pr-babysit gates) ---
+# --- 3. unlazy (rsi-loop and pr-babysit gates) ---
 if command -v npx >/dev/null 2>&1; then
   present=""
   for d in "$HOME/.claude/skills/unlazy" "$HOME/.codex/skills/unlazy" "$HOME/.agents/skills/unlazy"; do

@@ -1,7 +1,7 @@
-"""auto-loop experiment board: validate.py's data rules, a render.py round trip,
+"""rsi-loop experiment board: validate.py's data rules, a render.py round trip,
 and the page's prediction hit rate (node, DOM stubbed).
 
-    python3 -m unittest skills/loop-report/tests/test_auto_loop_view.py
+    python3 -m unittest skills/loop-report/tests/test_rsi_loop_view.py
 """
 import copy
 import importlib.util
@@ -15,7 +15,7 @@ import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VIEW_DIR = os.path.join(HERE, "..", "views", "auto-loop")
+VIEW_DIR = os.path.join(HERE, "..", "views", "rsi-loop")
 RENDER = os.path.join(HERE, "..", "assets", "render.py")
 
 spec = importlib.util.spec_from_file_location("ac_validate", os.path.join(VIEW_DIR, "validate.py"))
@@ -31,13 +31,13 @@ def hyp(hid, seq, status, delta, expected, minutes=10.0, turns=12):
 
 
 BASE = {
-    "title": "auto-loop", "slug": "auto-loop", "generated": "2026-12-06T15:00:00+09:00",
+    "title": "rsi-loop", "slug": "rsi-loop", "generated": "2026-12-06T15:00:00+09:00",
     "summary": "s",
     "progress": {"state": "running", "updated": "2026-12-06T15:00:00+09:00"},
-    "run": {"branch": "auto-loop/x", "bestCommit": "abc",
+    "run": {"branch": "rsi-loop/x", "bestCommit": "abc",
             "metric": {"name": "ms", "direction": "lower", "baseline": 100, "noiseBand": 1, "best": 80},
-            "budget": {"done": 4, "max": 20, "parallel": 2, "experimentMinutes": 60},
-            "strategist": {"tier": "deep", "escalated": False, "consecutiveDiscards": 1},
+            "budget": {"done": 5, "max": 10, "parallel": 2, "experimentMinutes": 60},
+            "strategist": {"tier": "session", "escalated": False, "consecutiveDiscards": 1},
             "terminatedReason": None},
     "hypotheses": [
         hyp("H1", 1, "keep", -20.0, -20),      # hit
@@ -54,6 +54,27 @@ BASE = {
 class ValidateTest(unittest.TestCase):
     def test_good_data_passes(self):
         self.assertEqual(ac.validate(copy.deepcopy(BASE)), [])
+
+    def test_parallel_reservations_and_dependencies(self):
+        d = copy.deepcopy(BASE)
+        first = d["hypotheses"][-1]
+        first.update(status="running", touches=["a"], dependsOn=["H1"])
+        second = dict(first, id="H7", touches=["b"])
+        d["hypotheses"].append(second)
+        budget = d["run"]["budget"]
+        budget["max"] = 7
+        self.assertEqual(ac.validate(d), [])
+        budget["max"] = 6
+        self.assertIn("budget.max", " ".join(ac.validate(d)))
+        budget["max"] = 0
+        self.assertEqual(ac.validate(d), [])
+        budget["parallel"] = 1
+        self.assertIn("budget.parallel", " ".join(ac.validate(d)))
+        budget["parallel"] = 2
+        second.update(dependsOn=["H6"], touches=["a"])
+        errors = " ".join(ac.validate(d))
+        self.assertIn("unmet dependencies", errors)
+        self.assertIn("overlaps", errors)
 
     def test_measured_needs_expected_pct_and_minutes(self):
         d = copy.deepcopy(BASE)

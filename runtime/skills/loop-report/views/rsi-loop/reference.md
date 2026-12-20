@@ -1,6 +1,6 @@
-# Auto-loop — reference
+# RSI-loop — reference
 
-Templates and schemas the coordinator writes during a run. auto-loop's `SKILL.md` names the section to read
+Templates and schemas the coordinator writes during a run. rsi-loop's `SKILL.md` names the section to read
 at the point where each one is needed; nothing here changes the procedure.
 
 ## Interview fields (2B)
@@ -19,10 +19,10 @@ confirmed `--spec` nothing is asked: spec keys fill their fields, the rest take 
 | `worktree_setup` | "Command to prepare a fresh checkout so guard and metric run? (deps, build)" | none | — |
 | `scope` | "How far may changes go? function / module / system" | module | — |
 | `forbidden_zones` | "Files or areas that must not change?" | none | metric.forbidden |
-| `max_experiments` | "Maximum number of experiments? (0 = unlimited)" | N or 20 | — |
+| `max_experiments` | "Maximum number of experiments? (0 = unlimited)" | N or 10 | — |
 | `performance_target` | "Target metric value for early termination?" | none | metric.target |
 | `parallel` | "How many experiments may run concurrently? (1–4)" | 2 | — |
-| `experiment_minutes` | "Minutes one experimenter gets to implement and commit, guard included?" | 60 | — |
+| `experiment_minutes` | "Minutes one experimenter gets to implement and commit, local guard included?" | 60 | — |
 | `pr_base` | "Which branch should the PR of kept changes target? (none = no PR)" | current branch | — |
 
 Follow-ups: a directory target → "Which files inside it matter most?"; scope ≥ module → "Must public
@@ -33,10 +33,11 @@ guard is tests only → "Add typecheck or lint to the guard?"; metric command ru
 ## program.md (2D)
 
 ~~~markdown
-# Auto-loop Program
+# RSI-loop Program
 spec: {confirmed spec path|null}
 
 ## Target
+- **goal**: {user goal}
 - **files**: {target_files}
 - **read_only_context**: {reference-only files}
 
@@ -68,9 +69,7 @@ spec: {confirmed spec path|null}
 - **pr_base**: {branch|none}
 
 ## Routing
-- **problem_difficulty**: {standard|hard}
-- **strategist_tier**: deep
-- **experimenter_routes**: default | deep (per hypothesis, chosen by the strategist)
+- **experimenter_routes**: default | deep (per hypothesis, chosen by the session)
 - **models**: {session | role=model, …} (only when the user named one)
 
 ## Plateau
@@ -86,7 +85,7 @@ spec: {confirmed spec path|null}
 
 ```json
 {
-  "branch": "auto-loop/p95-latency-ms",
+  "branch": "rsi-loop/p95-latency-ms",
   "base_branch": "feat/validator",
   "base_commit": "a1b2c3d",
   "pr_base": "feat/validator",
@@ -96,10 +95,8 @@ spec: {confirmed spec path|null}
   "best_metric": 182.4,
   "best_commit": "a1b2c3d",
   "experiments_done": 0,
-  "max_experiments": 20,
+  "max_experiments": 10,
   "parallel": 2,
-  "strategist_tier": "deep",
-  "strategist_agent_id": null,
   "running": [],
   "consecutive_discards": 0,
   "escalated": false,
@@ -109,7 +106,7 @@ spec: {confirmed spec path|null}
 
 ## Hypothesis (3C)
 
-`.auto-loop/hypotheses/H007.json`:
+`.rsi-loop/hypotheses/H007.json`:
 
 ```json
 {
@@ -129,55 +126,30 @@ spec: {confirmed spec path|null}
 ```
 
 `status` moves `pending → running → measured → keep | discard | crash | conflict | interaction | cancelled`.
-`expected_pct` is the one signed percent the strategist bets on (same sign convention as the
+`expected_pct` is the one signed percent the session bets on (same sign convention as the
 measured `delta`); `expected_delta` stays the readable range. The pair is what the prediction
 score in § results.tsv compares against.
 
-## Strategist reply (3C)
+## Tester prompt (3D-2)
 
-On every result event:
-
-```json
-{
-  "add": [ { "...hypothesis..." } ],
-  "cancel": ["H003"],
-  "reprioritize": { "H005": 1 },
-  "escalate": false,
-  "note": "H007 confirmed at -19%; H003 assumed compile was cheap, cancelled."
-}
-```
-
-## Strategist brief (3C)
-
-Include verbatim in the strategist's first prompt:
-
-> You are the strategist of an auto-loop run. You only produce hypotheses; you never edit code
-> and never run the metric. Each hypothesis is a JSON object written to
-> `.auto-loop/hypotheses/H{NNN}.json` with the schema in your prompt. Prefer hypotheses that are
-> independent (disjoint `touches`) so they can run concurrently. Assign `difficulty` honestly:
-> `default` for one-site or multi-site changes within a module,
-> `deep` for algorithm replacement, cross-module restructuring, or anything touching invariants.
-> Pre-commit `if_confirmed` and `if_refuted`: the concrete next hypotheses or cancellations each
-> outcome implies. When the coordinator sends you a result, reply with a frontier delta
-> (`add`, `cancel`, `reprioritize`, `escalate`, `note`) — not a new plan. Respect
-> `forbidden_zones`, `scope`, and `immutable_constraints`. Each experiment gets
-> {experiment_minutes} minutes to implement and pass the guard; size hypotheses to fit, and split
-> one that would not. Give `expected_pct` as the single signed percent you expect; your hit rate
-> is on the board. If the current framing is spent, set
-> `escalate: true` and say why instead of producing variations of refuted ideas.
+> Independently verify {id} in {path} at {revision and staged diff}. Check identity before
+> and after. Never change source, tests or git state. Run {guard_command} first, stop on
+> failure. Then run {screen and cutoff if applicable} and {metric_command} for {count}
+> serial samples as requested. Save raw output in {unique log path}. Return ID, revision,
+> commands, exit codes, values, duration, log path and observations. Do not fix or decide.
 
 ## Experimenter prompt (3D-1)
 
-> Implement exactly hypothesis `{id}` in the worktree `{path}` (branch `auto-loop/H{id}`).
+> Implement exactly hypothesis `{id}` in the worktree `{path}` (branch `rsi-loop/H{id}`).
 > Hypothesis: {claim}. Experiment: {experiment}. Expected: {expected_delta}. You may edit only
 > {touches}; never touch {forbidden_zones}; respect {immutable_constraints}. Steps: (1) read the
 > relevant code, (2) make the smallest change that tests the hypothesis, (3) run the guard
-> `{guard_command}` — on failure fix and retry at most twice, (4) `git add -A && git commit -m
-> "experiment(H{id}): {short}"`, (5) write `.auto-loop/hypotheses/H{id}.result.json` in the main
+> `{guard_command}` — on failure fix and retry at most twice, (4) `git add -- {touches} && git commit -m
+> "experiment(H{id}): {short}"`, (5) write `.rsi-loop/hypotheses/H{id}.result.json` in the main
 > checkout with `{ "status": "implemented" | "crash" | "beyond_scope", "commit": "<sha>",
-> "summary": "<what changed>", "observations": "<anything the strategist should know>",
+> "summary": "<what changed>", "observations": "<anything the session should know>",
 > "obstacle": "<only for crash/beyond_scope>" }`. Do **not** run the metric command; the
-> coordinator measures. Do not merge, do not touch other worktrees, do not install hooks. You
+> independent tester measures. Do not merge, do not touch other worktrees, do not install hooks. You
 > have {experiment_minutes} minutes from now; if the change cannot pass the guard by then, write
 > the result file with `crash` and obstacle `out of time` instead of continuing.
 
@@ -207,7 +179,7 @@ Tab-separated, append-only, one row per measured or crashed experiment; header w
 seq	hypothesis	route	commit	metric	delta	expected_pct	prediction	turns	minutes	status	note
 ```
 
-- `delta` — signed percent against `best_metric` at the time; `expected_pct` copied from the
+- `delta` — signed percent against the dispatch baseline; `expected_pct` copied from the
   hypothesis.
 - `prediction` — `hit` when `delta` has the sign of `expected_pct` and at least half its
   magnitude, `miss` otherwise; `-` for `crash` or a hypothesis without `expected_pct`.
@@ -215,36 +187,32 @@ seq	hypothesis	route	commit	metric	delta	expected_pct	prediction	turns	minutes	s
   one, else `-`. Never estimated.
 - `minutes` — `dispatched_at` to the result file, one decimal (measurement excluded).
 
-## Result message (3D-4)
+## Reflection (3D-4)
 
-One message per measured result, to the same strategist conversation:
-
-> Result for H{id}: status={status}, metric={metric} (best {best_metric}, noise ±{noise_band}),
-> delta={delta} (expected {expected_pct}%, prediction {hit|miss}; {minutes} min, {turns} turns).
-> Experimenter summary: {summary}. Observations: {observations}. Consecutive
-> discards: {n}. Frontier now: {ids and statuses}. Execute the pre-committed
-> `if_confirmed` / `if_refuted` of H{id} as concrete hypotheses or cancellations, then reply
-> with a frontier delta.
+Record the ID, dispatch baseline, predicted and observed delta, guard outcome, log path,
+decision against current best, implementation observations, revised assumption and next
+direction in the lesson. Use null for missing measurements. Cite the relevant lesson IDs
+in subsequent hypotheses and explain any departure from the initial design.
 
 ## Board data (3I)
 
-The common keys follow loop-report's contract (`title`, `slug: "auto-loop"`, `generated`,
+The common keys follow loop-report's contract (`title`, `slug: "rsi-loop"`, `generated`,
 `summary`, `progress { state, updated (from the clock), startedAt, current, note, blockers }`,
 `outcome`); the view's keys are:
 
 ```json
 "run": {
-  "branch": "auto-loop/p95-latency-ms", "bestCommit": "a1b2c3d",
+  "branch": "rsi-loop/p95-latency-ms", "bestCommit": "a1b2c3d",
   "pr": { "base": "feat/validator", "url": null },
   "metric": { "name": "p95_latency_ms", "direction": "lower", "baseline": 182.4, "noiseBand": 2.1, "best": 151.0, "target": 120 },
-  "budget": { "done": 6, "max": 20, "parallel": 2, "placement": "local", "experimentMinutes": 60 },
-  "strategist": { "tier": "deep", "escalated": false, "consecutiveDiscards": 1 },
+  "budget": { "done": 6, "max": 10, "parallel": 2, "placement": "local", "experimentMinutes": 60 },
+  "strategist": { "tier": "session", "escalated": false, "consecutiveDiscards": 1 },
   "terminatedReason": null
 },
 "hypotheses": [
   { "id": "H007", "seq": 5, "claim": "…", "experiment": "…", "expectedDelta": "-15% ~ -25%", "expectedPct": -20,
     "status": "keep", "difficulty": "default", "route": "experimenter-default",
-    "worker": { "model": "opus", "effort": "medium", "worktree": ".auto-loop/worktrees/H007", "dispatchId": "" },
+    "worker": { "model": "opus", "effort": "medium", "worktree": ".rsi-loop/worktrees/H007", "dispatchId": "" },
     "touches": ["src/validate.ts"], "dependsOn": [], "priority": 2,
     "metric": 151.0, "delta": -19.2, "commit": "9f8e7d6", "startedAt": "…", "measuredAt": "…", "turns": 14, "minutes": 11.5,
     "ifConfirmed": ["…"], "ifRefuted": ["…"], "note": "…", "obstacle": "", "rerouted": false }
@@ -253,16 +221,16 @@ The common keys follow loop-report's contract (`title`, `slug: "auto-loop"`, `ge
 
 - `hypotheses` mirrors `hypotheses/*.json` + `results.tsv`: every hypothesis the run has seen,
   with `status` as in 3C (`pending … cancelled`), `seq` = measurement order (measured ones
-  only), `metric` the measured value, `delta` the signed percent against the best at the time,
+  only), `metric` the measured value, `delta` the signed percent against the dispatch baseline,
   `worker` the model the role ran on (plus worktree). Claims, notes, and obstacles are translated into one plain Korean line each;
-  the strategist's English JSON is not pasted through.
+  the session's English JSON is not pasted through.
 - `run.pr` is `{ base, url }` — `base` the resolved `pr_base` (`"none"` when the PR is off),
   `url` null until 3F opens it; the page shows the tile only when `run.pr` is present.
 - `run.terminatedReason` is null until 3F, then one of `budget_exhausted`, `target_reached`,
   `exhausted`, `plateau`, or `paused` (3G's measurement pause). `validate.py` refuses an
   `outcome` without it.
-- `progress.current` is the one line the coordinator is on right now ("H007 측정 중", "전략가
-  프론티어 갱신 대기"); `progress.blockers` carries anything that stops the run — 3G's paused
+- `progress.current` is the one line the coordinator is on right now ("H007 측정 중", "다음 가설
+  검토 중"); `progress.blockers` carries anything that stops the run — 3G's paused
   measurement, a worktree that cannot be created — with the checkable fact in `detail`.
 - `expectedPct`, `turns`, `minutes` mirror the `results.tsv` columns (`null` for `-`); measured
   hypotheses need `expectedPct` and `minutes`.
@@ -273,14 +241,14 @@ The common keys follow loop-report's contract (`title`, `slug: "auto-loop"`, `ge
 ## Final summary (3F)
 
 ```
-## Auto-loop Final Summary
+## RSI-loop Final Summary
 
-- Branch: auto-loop/{slug} @ {best_commit} (in .auto-loop/worktrees/best; your checkout is unchanged) | removed — nothing kept
+- Branch: rsi-loop/{slug} @ {best_commit} (in .rsi-loop/worktrees/best; your checkout is unchanged) | removed — nothing kept
 - Baseline: {baseline} → Best: {best_metric} ({improvement}%), noise band ±{noise_band}
 - Experiments: {done} ({kept} keep, {discarded} discard, {crashed} crash, {conflict} conflict, {interaction} interaction)
 - Wall clock: {elapsed}; {experiments/hour}; measurement time share {pct}%; median experiment {minutes} min / {turns} turns of {experiment_minutes}
 - Predictions: {hit}/{judged} hit ({pct}%); median |delta − expected_pct| {pp} pp
-- Strategist: {deep|max}{, escalated at experiment N}
+- Strategist: session{, escalated at experiment N}
 - Experimenter routes: default {n} / deep {n}; re-routed {n}
 - Gates caught: {n}
 - Termination: {reason}
@@ -301,31 +269,31 @@ The common keys follow loop-report's contract (`title`, `slug: "auto-loop"`, `ge
 ## Status (Step 4)
 
 ```
-## Auto-loop Status
+## RSI-loop Status
 
-**Branch**: auto-loop/{slug} @ {best_commit} (in .auto-loop/worktrees/best; removed after a run with nothing kept) → PR base {pr_base|none}
+**Branch**: rsi-loop/{slug} @ {best_commit} (in .rsi-loop/worktrees/best; removed after a run with nothing kept) → PR base {pr_base|none}
 **Best**: {metric_name} {best_metric} (baseline {baseline}, {improvement}%, noise ±{noise_band})
 **Experiments**: {done}/{max} — {kept} keep · {discarded} discard · {crashed} crash · {conflict} conflict · {interaction} interaction
 **Kept commits**: {kept} on the branch{ · PR {pr_url}}
 **Running** ({n}/{parallel}): H012 (default, 4/60 min) · H015 (deep, 1/60 min)
-**Frontier**: {pending count} pending — next: H016 (p1), H013 (p2)
-**Strategist**: {deep|max}{ (escalated)} · consecutive discards {n}
+**Latest lesson**: {evidence and next direction}
+**Strategist**: session{ (escalated)} · consecutive discards {n}
 **Routes used**: default {n} / deep {n}
 **Rate**: {experiments/hour}, measurement share {pct}%
-**Board**: {link | tab + path | path} (from `deliver.py show --page .auto-loop/report/auto-loop.html`)
+**Board**: {link | tab + path | path} (from `deliver.py show --page .rsi-loop/report/rsi-loop.html`)
 ```
 
 ## File structure
 
 ```
-.auto-loop/                          # gitignored
+.rsi-loop/                          # gitignored
 ├── program.md                      # init output
 ├── state.json                      # coordinator state, rewritten on every event
 ├── results.tsv                     # append-only experiment log
 ├── hypotheses/
-│   ├── H001.json                   # strategist output
+│   ├── H001.json                   # session hypothesis
 │   └── H001.result.json            # experimenter output
-├── worktrees/best/                 # the experiment branch auto-loop/<slug>; the user's checkout never moves
+├── worktrees/best/                 # the experiment branch rsi-loop/<slug>; the user's checkout never moves
 ├── worktrees/H001/                 # one git worktree per running experiment (removed after measure)
 ├── lessons/lesson_001.json
 ├── logs/H001.log                   # metric stdout/stderr
@@ -333,7 +301,7 @@ The common keys follow loop-report's contract (`title`, `slug: "auto-loop"`, `ge
 ├── GATES.md                        # [unlazy] runnable termination gates
 ├── verify/*.mjs                    # [unlazy] gate scripts
 └── report/                         # the experiment board (see 3I)
-    ├── auto-loop.data.json          # what auto-loop writes
-    ├── auto-loop.html               # what loop-report renders
-    └── auto-loop.delivery.json      # deliver.py's route record; auto-loop never reads it (use `deliver.py show`)
+    ├── rsi-loop.data.json          # what rsi-loop writes
+    ├── rsi-loop.html               # what loop-report renders
+    └── rsi-loop.delivery.json      # deliver.py's route record; rsi-loop never reads it (use `deliver.py show`)
 ```

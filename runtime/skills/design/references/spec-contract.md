@@ -15,7 +15,7 @@ artifact: none
 
 - `status`: `draft` until the user confirms this revision, then `confirmed`.
 - `kind`: `build` (made by `pair-loop`) or `experiment` (a measured number made better
-  by `auto-loop`: speed, an eval score, a training metric, a research question with a
+  by `rsi-loop`: speed, an eval score, a training metric, a research question with a
   fixed evaluation).
 - `experiment` specs add `metric`: `name`, `command` (last line one number),
   `direction` (`lower` / `higher`), `target`, `target_files`, `guard`, `forbidden`.
