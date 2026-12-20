@@ -1,6 +1,6 @@
 ---
 name: review-gate
-description: "Cross-model review node: one reviewer from the other model family (Codex for Claude-written code, Claude for Codex-written code) reviews a diff read-only, the writer triages and fixes, the reviewer re-checks, at most N cycles. The verdict is a file bound to the reviewed commit. Used by fix-anything and auto-loop; also runs standalone as `review-gate <base> [--spec PATH] [--cycles N] [--model <model>]` for any branch."
+description: "Cross-model review node: one reviewer from the other model family (Codex for Claude-written code, Claude for Codex-written code) reviews a diff read-only, the writer triages and fixes, the reviewer re-checks, at most N cycles. The verdict is a file bound to the reviewed commit. Used by fix-anything and rsi-loop; also runs standalone as `review-gate <base> [--spec PATH] [--cycles N] [--model <model>]` for any branch."
 ---
 
 # review-gate
@@ -16,7 +16,7 @@ a JSON file under `.review/<unit>/`, and the result counts only for the commit i
 
 - `base` — the fixed point; the range is `git diff <base>...HEAD`. Resolve it with
   `git rev-parse` and stop on an empty diff.
-- `unit` — a short slug (`fix-<slug>`, `auto-loop-<slug>`, or the branch name standalone).
+- `unit` — a short slug (`fix-<slug>`, `rsi-loop-<slug>`, or the branch name standalone).
 - `writer` — `claude` or `codex`, the family that wrote the range. Standalone: the current session's family.
 - `spec` — optional fidelity reference.
 - `max_cycles` — default 2.

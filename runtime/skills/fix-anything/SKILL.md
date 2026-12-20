@@ -17,7 +17,7 @@ other model family only reads.
 | default | a bug report, failing test, error, flaky or slow path | the user's exact symptom |
 | `--improve` | `$improve-codebase-architecture`; the candidate the user picks and grills | the friction that candidate names (a shallow module, a leaked seam, a rule kept in two places) |
 
-`--auto` adopts the recommended option without asking (step 3). auto-loop and
+`--auto` adopts the recommended option without asking (step 3). rsi-loop and
 pr-babysit runs imply it.
 
 ## Steps

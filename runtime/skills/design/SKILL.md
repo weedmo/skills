@@ -1,6 +1,6 @@
 ---
 name: design
-description: "Plan before building: grill the design on your own (facts looked up, each open choice taken at its recommended answer and marked as an assumption), write a spec, and hand the user one plan to confirm or correct. The plan is text in chat by default; --html renders it as a teach-me page with structure diagrams. Hands off to pair-loop (build) or auto-loop (measured experiments). A bug goes to fix-anything."
+description: "Plan before building: grill the design on your own (facts looked up, each open choice taken at its recommended answer and marked as an assumption), write a spec, and hand the user one plan to confirm or correct. The plan is text in chat by default; --html renders it as a teach-me page with structure diagrams. Hands off to pair-loop (build) or rsi-loop (measured experiments). A bug goes to fix-anything."
 background: false
 ---
 
@@ -40,7 +40,7 @@ it or correct it.
      recorded in `## 확인`.
 
    End with the spec path and the next command: `$pair-loop --spec <path> --impl <cli>:<model>`
-   for a build, or `$auto-loop init --spec <path>` for measured experiments. Confirmation
+   for a build, or `$rsi-loop init --spec <path>` for measured experiments. Confirmation
    never starts execution; a separate request does.
 
 ## Revising a confirmed design

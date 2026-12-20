@@ -1,5 +1,6 @@
 # Local state the loops and tools write inside a checkout
 .review/
+.rsi-loop/
 .auto-loop/
 .unlazy/
 __pycache__/

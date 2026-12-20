@@ -12,7 +12,7 @@ const CAPS = {
   "runtime/skills/teach-me/SKILL.md": 500,
   "runtime/skills/zoom-out/SKILL.md": 550,
   "runtime/skills/pair-loop/SKILL.md": 850,
-  "runtime/skills/auto-loop/SKILL.md": 750,
+  "runtime/skills/rsi-loop/SKILL.md": 750,
   "runtime/skills/fix-anything/SKILL.md": 950,
   "runtime/skills/review-gate/SKILL.md": 650,
   "runtime/skills/loop-report/SKILL.md": 800,
@@ -20,8 +20,8 @@ const CAPS = {
 };
 // What one invocation reads together. Name -> [files, cap].
 const CHAINS = {
-  "auto-loop run": [["runtime/skills/auto-loop/SKILL.md", "runtime/skills/auto-loop/references/run.md"], 3500],
-  "auto-loop init": [["runtime/skills/auto-loop/SKILL.md", "runtime/skills/auto-loop/references/init.md"], 1450],
+  "rsi-loop run": [["runtime/skills/rsi-loop/SKILL.md", "runtime/skills/rsi-loop/references/run.md"], 3500],
+  "rsi-loop init": [["runtime/skills/rsi-loop/SKILL.md", "runtime/skills/rsi-loop/references/init.md"], 1450],
   "teach-me": [["runtime/skills/teach-me/SKILL.md", "runtime/skills/teach-me/references/drawing.md"], 2100],
 };
 

@@ -1,13 +1,13 @@
 ---
 name: loop-report
-description: "Builds and delivers the live progress page of a long-running delegated loop (auto-loop, and any loop that runs for minutes to hours on the user's behalf) — one self-contained HTML the user can read while the loop runs and keep afterwards. The build is `assets/render.py` over `assets/shell.html` plus the calling loop's view; the delivery is `assets/deliver.py` (the page opened once with the system opener, or the path), which keeps the route stable for the whole run. The loops' own views ship here too: `views/auto-loop` (the experiment board, with auto-loop's templates). Callers run those two scripts and relay the answer; they never open the page themselves. Called by auto-loop; `deliver.py` also delivers other pages (teach-me on Codex). Do not trigger standalone."
+description: "Builds and delivers the live progress page of a long-running delegated loop (rsi-loop, and any loop that runs for minutes to hours on the user's behalf) — one self-contained HTML the user can read while the loop runs and keep afterwards. The build is `assets/render.py` over `assets/shell.html` plus the calling loop's view; the delivery is `assets/deliver.py` (the page opened once with the system opener, or the path), which keeps the route stable for the whole run. The loops' own views ship here too: `views/rsi-loop` (the experiment board, with rsi-loop's templates). Callers run those two scripts and relay the answer; they never open the page themselves. Called by rsi-loop; `deliver.py` also delivers other pages (teach-me on Codex). Do not trigger standalone."
 ---
 
 # Loop report (the shared progress page)
 
 A delegated loop runs unattended for a long time. Two things make that bearable for the person who delegated it: they can see where it is without opening a terminal, and the page they are looking at keeps updating. This skill owns both — the page and how it reaches the user — for every loop in this harness, so no loop grows its own copy.
 
-The loop owns its *graph* (auto-loop's hypothesis frontier and metric trend). This skill owns everything around it: the design system, the 진행 상황 header with percent, elapsed time and ETA, blockers, the 결과 panel measured from git, the auto-refresh poll, the theme toggle, the modal — and the delivery.
+The loop owns its *graph* (rsi-loop's hypothesis frontier and metric trend). This skill owns everything around it: the design system, the 진행 상황 header with percent, elapsed time and ETA, blockers, the 결과 panel measured from git, the auto-refresh poll, the theme toggle, the modal — and the delivery.
 
 ## Two scripts, two verbs
 
@@ -25,7 +25,7 @@ The script validates the common contract below, then the view's own `validate.py
 
 **Deliver** — after every build. Which way depends on the platform:
 
-- **Claude Code** — publish the page with the **Artifact tool** on the same file path every time (same path, same URL; favicon on the first publish only) and relay the URL. No probe, no `deliver.py`; without the Artifact tool the page is a path, said once. The weed-harness mod's `/board` pane reads the same `<slug>.data.json` in the terminal (it opens by itself when the file is written under `.auto-loop/report/`); nothing to run for it, and it never replaces the Artifact publish.
+- **Claude Code** — publish the page with the **Artifact tool** on the same file path every time (same path, same URL; favicon on the first publish only) and relay the URL. No probe, no `deliver.py`; without the Artifact tool the page is a path, said once. The weed-harness mod's `/board` pane reads the same `<slug>.data.json` in the terminal (it opens by itself when the file is written under `.rsi-loop/report/`); nothing to run for it, and it never replaces the Artifact publish.
 - **Codex** — `deliver.py`, below.
 
 
@@ -47,7 +47,7 @@ Loops that call these scripts require weed-harness ≥ 3.1 (the version that shi
 
 | View | Loop | Beside the view |
 |---|---|---|
-| `views/auto-loop/` | auto-loop | `reference.md` — interview fields, `program.md` / `state.json` templates, hypothesis schema, verbatim prompts, commit and summary templates, board data |
+| `views/rsi-loop/` | rsi-loop | `reference.md` — interview fields, `program.md` / `state.json` templates, hypothesis schema, verbatim prompts, commit and summary templates, board data |
 
 The loop reads only the section its step names. The folder also holds `view.html` and the `validate.py` that `render.py` loads from the view's directory.
 

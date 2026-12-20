@@ -19,6 +19,6 @@
   "author": "weedmo",
   "license": "MIT",
   "scripts": {
-    "test": "node scripts/entries.mjs --check && node scripts/check-versions.mjs && node scripts/check-words.mjs && node scripts/check-removed.mjs && node scripts/check-frontmatter.mjs && node scripts/scan-skills.mjs && python3 -m unittest runtime/skills/loop-report/tests/test_deliver.py runtime/skills/loop-report/tests/test_auto_loop_view.py && node --test runtime/skills/review-gate/tests/test_rounds.mjs runtime/skills/review-gate/tests/test_rules.mjs runtime/skills/pair-loop/tests/test_agent_line.mjs scripts/tests/test_check_removed.mjs scripts/tests/test_scan_skills.mjs scripts/tests/test_check_frontmatter.mjs scripts/tests/test_unified.mjs scripts/tests/test_plugin_hooks.mjs scripts/tests/test_next_version.mjs"
+    "test": "node scripts/entries.mjs --check && node scripts/check-versions.mjs && node scripts/check-words.mjs && node scripts/check-removed.mjs && node scripts/check-frontmatter.mjs && node scripts/scan-skills.mjs && python3 -m unittest runtime/skills/loop-report/tests/test_deliver.py runtime/skills/loop-report/tests/test_rsi_loop_view.py && node --test runtime/skills/review-gate/tests/test_rounds.mjs runtime/skills/review-gate/tests/test_rules.mjs runtime/skills/pair-loop/tests/test_agent_line.mjs scripts/tests/test_check_removed.mjs scripts/tests/test_scan_skills.mjs scripts/tests/test_check_frontmatter.mjs scripts/tests/test_unified.mjs scripts/tests/test_plugin_hooks.mjs scripts/tests/test_next_version.mjs"
   }
 }

@@ -16,16 +16,16 @@ jobs:
           node-version: 22
       - name: npm test (versions, word budgets, removed names, frontmatter, skill safety scan, unit tests)
         run: npm test
-      - name: render the auto-loop view fixture
+      - name: render the rsi-loop view fixture
         run: |
           python3 - <<'PY'
           import json, subprocess, sys
-          fa = {"title": "t", "slug": "auto-loop", "generated": "2026-01-01", "summary": "s",
+          fa = {"title": "t", "slug": "rsi-loop", "generated": "2026-01-01", "summary": "s",
                 "progress": {"state": "running", "updated": "2026-01-01T00:00:00Z"},
-                "run": {"branch": "b", "metric": {"name": "m", "direction": "lower", "baseline": 1.0}, "budget": {"done": 0, "max": 4, "parallel": 1}, "strategist": {"tier": "deep"}, "terminatedReason": None},
+                "run": {"branch": "b", "metric": {"name": "m", "direction": "lower", "baseline": 1.0}, "budget": {"done": 0, "max": 4, "parallel": 1}, "strategist": {"tier": "session"}, "terminatedReason": None},
                 "hypotheses": []}
           json.dump(fa, open("/tmp/a.json", "w"))
-          subprocess.check_call([sys.executable, "runtime/skills/loop-report/assets/render.py", "--data", "/tmp/a.json", "--out", "/tmp/a.html", "--view", "runtime/skills/loop-report/views/auto-loop/view.html"])
+          subprocess.check_call([sys.executable, "runtime/skills/loop-report/assets/render.py", "--data", "/tmp/a.json", "--out", "/tmp/a.html", "--view", "runtime/skills/loop-report/views/rsi-loop/view.html"])
           PY
       - name: SKILL.md frontmatter parses as strict YAML
         run: |
