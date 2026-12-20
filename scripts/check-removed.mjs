@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Names a skill diet removed must not come back in live files. Historical design
-// records (docs/design) keep them on purpose;
+// records (docs/design, docs/history.md) keep them on purpose;
 // `allow` lists the live files that still name one deliberately (the installer's
 // legacy-cleanup list, legacy-spec compatibility notes). Exit 1 on any other hit.
 import { execFileSync } from "node:child_process";
@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const HISTORY = [/^docs\/design\//];
+const HISTORY = [/^docs\/design\//, /^docs\/history\.md$/];
 const SELF = ["scripts/check-removed.mjs", "scripts/tests/test_check_removed.mjs"];
 
 // name -> live files allowed to mention it

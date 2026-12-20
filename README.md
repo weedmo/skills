@@ -37,6 +37,8 @@ Every merge to main is a release; nobody bumps versions by hand.
 - **patch**: everything else, refactors included.
 
 `scripts/next-version.mjs` decides; `.github/workflows/release.yml` tags and publishes.
+Every past tag was renumbered under these rules; [docs/history.md](docs/history.md)
+maps the old numbers to the new ones.
 
 ## Layout
 
