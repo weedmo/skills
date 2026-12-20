@@ -2,7 +2,7 @@
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "weed-plugins",
   "description": "Design, implement, debug, optimize and ship with shared verification and reporting.",
-  "version": "6.0.0",
+  "version": "6.1.0",
   "owner": {
     "name": "weedmo"
   },
@@ -11,7 +11,7 @@
       "name": "weed-harness",
       "source": "./",
       "description": "Design, implement, debug, optimize and ship with shared verification and reporting.",
-      "version": "6.0.0",
+      "version": "6.1.0",
       "author": {
         "name": "weedmo"
       },
