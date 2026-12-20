@@ -1,0 +1,4 @@
+interface:
+  display_name: "Fix Anything"
+  short_description: "Reproduce, root-cause, pick a fix, then block the mistake with pstack correct"
+  default_prompt: "Use $fix-anything to reproduce this bug, show fix options, and after my pick fix it and make it impossible to repeat."

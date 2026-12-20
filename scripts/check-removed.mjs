@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Names a skill diet removed must not come back in live files. Historical design
-// records (docs/design, docs/superpowers, docs/troubleshooting) keep them on purpose;
+// records (docs/design, docs/history.md) keep them on purpose;
 // `allow` lists the live files that still name one deliberately (the installer's
 // legacy-cleanup list, legacy-spec compatibility notes). Exit 1 on any other hit.
 import { execFileSync } from "node:child_process";
@@ -9,29 +9,35 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const HISTORY = [/^docs\/design\//, /^docs\/superpowers\//, /^docs\/troubleshooting\//];
+const HISTORY = [/^docs\/design\//, /^docs\/history\.md$/];
 const SELF = ["scripts/check-removed.mjs", "scripts/tests/test_check_removed.mjs"];
 
 // name -> live files allowed to mention it
 export const REMOVED = {
-  "matt-answer": ["scripts/install.mjs"], // decision delegate roles, removed with answer-routing (9.0.0)
+  "matt-answer": [], // decision delegate roles, removed with answer-routing (9.0.0)
   "answer-routing": [],
   "supervised-execution": [],
   "hc-worker-prompt": [],
   "jev-decision": [], // Jev tooling, removed in 9.2.0
-  "interview-report": ["scripts/install.mjs"], // folded into loop-report / matt-design (8.0.0)
-  "autocode-board": ["scripts/install.mjs"],
+  "interview-report": [], // folded into loop-report / matt-design (8.0.0)
+  "autocode-board": [],
   "execution-core": [], // matt-auto direct (matt-loop 9.0.0): the procedure is SKILL.md alone
   "matt-auto-log": [],
   "setup-matt-pocock-skills": [], // vendored skills no loop follows, dropped in matt-loop 9.0.0
   "to-spec": [],
-  "design-map": [
-    "scripts/install.mjs",
-    "README.md",
-    "runtime/claude/skills/matt-auto/SKILL.md",
-    "runtime/codex/skills/matt-auto/SKILL.md",
-    "runtime/skills/matt-design/references/spec-contract.md",
-  ],
+  "design-map": ["runtime/skills/design/references/spec-contract.md"],
+  // weed-harness 11: one design, one build loop, one experiment loop, one page skill
+  "matt-auto": [],
+  "matt-design": ["runtime/skills/design/references/spec-contract.md"],
+  "matt-fix": [],
+  "qa-gate": [],
+  "model-routing": [],
+  "gate-route": [],
+  "hc-workers": [],
+  "html-plan": [],
+  "pr-visual": [],
+  "strategist-max": [],
+  "install.mjs": [],
 };
 
 export function findRemoved(files, read) {

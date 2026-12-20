@@ -1,11 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { check, frontmatter, MAX_BYTES } from "../check-frontmatter.mjs";
+import { check, frontmatter, MAX_BYTES, INTERACTIVE as interactive } from "../check-frontmatter.mjs";
 
-const interactive = [
-  "runtime/skills/setup/SKILL.md",
-  ...["grilling", "improve-codebase-architecture", "matt-design", "matt-fix"].map((s) => `runtime/skills/${s}/SKILL.md`),
-];
 const ok = "---\nname: x\nbackground: false\n---\nbody";
 const run = (files) => check(Object.keys(files), (f) => files[f]);
 const base = Object.fromEntries(interactive.map((f) => [f, ok]));

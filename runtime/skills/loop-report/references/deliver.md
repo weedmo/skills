@@ -1,4 +1,4 @@
-# deliver.py (Codex, OpenCode)
+# deliver.py (Codex)
 
 - `probe` runs once, early in the loop, before its first gate (the page need not exist yet), so the user learns *before* the gate whether the page will open by itself. `publish` runs after every regeneration. `show` reports the current route without doing anything — for a status command or a fresh context that has no publish answer in memory.
 - The answer is one JSON line on stdout: `{"route": "open|path", "url", "bin", "reason"}`. Relay it as-is to the user or the calling loop — "opened + path", or the path plus `reason`. Exit code 0 means answered (a page nobody could open is an answer, not an error); 1 means the page file is missing.

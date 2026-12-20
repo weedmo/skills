@@ -13,9 +13,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export const MAX_BYTES = 64_000;
 const TARGET = /(^|\/)(skills\/[^/]+\/SKILL\.md|commands\/[^/]+\.md|agents\/[^/]+\.md)$/;
-const INTERACTIVE = [
+export const INTERACTIVE = [
   "runtime/skills/setup/SKILL.md",
-  ...["grilling", "improve-codebase-architecture", "matt-design", "matt-fix"].map((s) => `runtime/skills/${s}/SKILL.md`),
+  ...["grilling", "improve-codebase-architecture", "design", "fix-anything", "teach-me"].map((s) => `runtime/skills/${s}/SKILL.md`),
 ];
 
 // The text between the opening `---` line and the closing one, or null when there is none.

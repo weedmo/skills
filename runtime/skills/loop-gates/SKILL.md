@@ -1,13 +1,13 @@
 ---
 name: loop-gates
-description: "How the delegated loops (pr-babysit, autocode, matt-auto's ship step) use the unlazy skill so that \"done\" is a measured verdict: one runnable GATES.md ledger per unit, coordinator-approved, re-verified with gate-check.mjs, a retry bound, hc boundaries. Reference skill, never invoked standalone."
+description: "How the delegated loops (pr-babysit, auto-loop) use the unlazy skill so that \"done\" is a measured verdict: one runnable GATES.md ledger per unit, coordinator-approved, re-verified with gate-check.mjs, a retry bound, hc boundaries. Reference skill, never invoked standalone."
 ---
 
 # Loop gates (shared, on top of unlazy)
 
-A loop gets every unit of work back as a delegate's *report*, and a confident "done" is not evidence. unlazy turns completion into a ledger of runnable checks the coordinator re-executes itself; this file is the one convention for it, so a PR, an autocode run, and a matt-auto ship end the same way.
+A loop gets every unit of work back as a delegate's *report*, and a confident "done" is not evidence. unlazy turns completion into a ledger of runnable checks the coordinator re-executes itself; this file is the one convention for it, so a PR and an auto-loop run end the same way.
 
-unlazy is not vendored: `npx skills add Leonxlnx/unlazy -g` installs it; the installer and `auto-update.sh` keep it present.
+unlazy is not vendored: `npx skills add Leonxlnx/unlazy -g` installs it; the weed-harness `auto-update.sh` hook keeps it present.
 
 ## Locate it, once per run
 
@@ -22,7 +22,7 @@ Present → gates are on; the tally goes on the board. Missing → ask once whet
 
 ## The ledger
 
-One ledger per unit — a PR, an autocode run, a matt-auto ship — at `.unlazy/<loop>/<unit>.GATES.md`, written **before** dispatch from the unit's own acceptance criteria:
+One ledger per unit — a PR or an auto-loop run — at `.unlazy/<loop>/<unit>.GATES.md`, written **before** dispatch from the unit's own acceptance criteria:
 
 - One gate per required outcome. Runnable (`CHECK:` + `EXPECT:` — the repo's test/build/lint commands, `gh` for PR state, a metric script) wherever a command can decide; manual only when none can, its evidence then the user's explicit answer, never the delegate's.
 - `CHECK:` is code. The coordinator writes the commands and therefore approves the ledger itself (`node "$UNLAZY_DIR/scripts/gate-check.mjs" --approve <ledger>`); never approve one you did not write or read. Give every gate `CWD: <repo root relative to the ledger>` when the ledger lives outside the repo root (CHECK resolves relative to the ledger), and wrap regex expectations in `/…/`; otherwise EXPECT is a plain substring.
@@ -40,7 +40,7 @@ One ledger per unit — a PR, an autocode run, a matt-auto ship — at `.unlazy/
 
 - Gates verify *execution*, never design readiness: interviews, specs, plans, and hypotheses get no gates and no readiness scores.
 - Gates never replace escalation: a material decision still stops the loop, and a gate "passed" on the delegate's say-so is not a pass.
-- With hc workers, the coordinator owns dispatch, waiting, and retry through `hc`; unlazy owns gates and evidence. Never unlazy's Parallel/Orchestrated mode (`OWNS:` leases, dispatch waves, `dispatch.json`) alongside them — two dispatchers; worktree isolation replaces leases. One Solo ledger per unit; the evidence that counts is produced on the coordinator's machine: fetch the branch, re-verify locally.
+- The coordinator owns dispatch, waiting, and retry; unlazy owns gates and evidence. Never unlazy's Parallel/Orchestrated mode (`OWNS:` leases, dispatch waves, `dispatch.json`) alongside it — two dispatchers; worktree isolation replaces leases. One Solo ledger per unit.
 - No unlazy Stop hook from a loop, never in worker worktrees; the retry bound is the stop policy.
 
 ## Red flags

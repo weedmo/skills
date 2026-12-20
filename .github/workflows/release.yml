@@ -1,37 +1,68 @@
 name: Release
+# Every push to main is a release. scripts/next-version.mjs picks the number:
+# major when the change raised the version by hand or a commit says [major],
+# minor when a skill directory under runtime/skills is new, patch otherwise.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+  workflow_run:
+    workflows: ['Sync mattpocock skills']
+    types: [completed]
+concurrency:
+  group: release
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
-  validate-and-release:
+  release:
+    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
-      - name: Validate versions match tag
-        run: |
-          node scripts/check-versions.mjs
-          TAG_VER="${GITHUB_REF_NAME#v}"
-          PLUGIN_VER=$(python3 -c "import json; print(json.load(open('.claude-plugin/plugin.json'))['version'])")
-          MKT_VER=$(python3 -c "import json; d=json.load(open('.claude-plugin/marketplace.json')); print(d['version'])")
-          MKT_P0=$(python3 -c "import json; d=json.load(open('.claude-plugin/marketplace.json')); print(d['plugins'][0]['version'])")
-          for v in "$PLUGIN_VER" "$MKT_VER" "$MKT_P0"; do
-            [ "$v" = "$TAG_VER" ] || { echo "::error::Version mismatch: tag=$TAG_VER got=$v"; exit 1; }
-          done
-          echo "All versions match: $TAG_VER"
-      - name: Check marketplace hook isolation
-        run: node --test scripts/tests/test_plugin_hooks.mjs
-      - name: Package plugin
-        run: |
-          tar -czf /tmp/weed-harness-${GITHUB_REF_NAME#v}.tar.gz \
-            --exclude='.git' \
-            --exclude='.github' \
-            .
-      - uses: softprops/action-gh-release@v2
+      - uses: actions/setup-node@v4
         with:
-          generate_release_notes: true
-          make_latest: true
-          files: /tmp/weed-harness-*.tar.gz
+          node-version: 22
+      - name: Pick the version
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="$(node scripts/next-version.mjs)"
+          if [ -n "$v" ]; then
+            echo "version=$v" >> "$GITHUB_OUTPUT"
+            echo "new=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Nothing new since the last tag: publish it if an earlier run tagged it but failed before the release.
+          t="$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)"
+          if [ -n "$t" ] && ! gh release view "$t" >/dev/null 2>&1; then
+            echo "version=${t#v}" >> "$GITHUB_OUTPUT"
+            git checkout -q "$t"
+          fi
+      - name: npm test
+        if: steps.v.outputs.new == 'true'
+        run: npm test
+      - name: Commit, tag and push
+        if: steps.v.outputs.new == 'true'
+        env:
+          VER: ${{ steps.v.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          node scripts/version.mjs "$VER"
+          node scripts/check-versions.mjs
+          if ! git diff --quiet; then
+            git commit -qam "chore: release v${VER}"
+          fi
+          git tag "v${VER}"
+          git push --atomic origin HEAD:main "v${VER}"
+      # Claude Code and Codex install from git, so the release carries notes only:
+      # one call, no half-published state for a rerun to miss.
+      - name: GitHub release
+        if: steps.v.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ steps.v.outputs.version }}" --verify-tag --generate-notes --latest

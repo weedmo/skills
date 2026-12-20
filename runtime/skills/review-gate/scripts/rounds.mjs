@@ -17,7 +17,7 @@ export function findingId(f) {
   return 'f-' + createHash('sha1').update(`${f.file}|${f.axis}|${claim}`).digest('hex').slice(0, 10);
 }
 
-export function validateFinding(f) {
+function validateFinding(f) {
   if (!f || typeof f.file !== 'string' || !AXES.includes(f.axis) || !SEVERITIES.includes(f.severity)
       || typeof f.claim !== 'string' || !f.claim.trim() || typeof f.evidence !== 'string') {
     throw new Error(`invalid finding: ${JSON.stringify(f).slice(0, 120)}`);

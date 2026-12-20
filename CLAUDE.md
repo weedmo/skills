@@ -1,63 +1,4 @@
-# Behavioral Guidelines
-
-Reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
-
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
-
-## 1. Think Before Coding
-
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
-
-Before implementing:
-- State your assumptions explicitly. Make routine judgment calls yourself; ask only when
-  different readings would lead to materially different work.
-- If multiple interpretations exist and they matter, present them - don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If you see a real problem with the task as specified, say so in a sentence, then keep
-  building under stated assumptions.
-
-## 2. Simplicity First
-
-**Minimum code that solves the problem. Nothing speculative.**
-
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
-
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
-
-## 3. Surgical Changes
-
-**Touch only what you must. Clean up only your own mess.**
-
-When editing existing code:
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
-
-When your changes create orphans:
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
-
-The test: Every changed line should trace directly to the user's request.
-
-## 4. Goal-Driven Execution
-
-**Define success criteria. Loop until verified.**
-
-Transform tasks into verifiable goals:
-- "Add validation" → "Write tests for invalid inputs, then make them pass"
-- "Fix the bug" → "Write a test that reproduces it, then make it pass"
-- "Refactor X" → "Ensure tests pass before and after"
-
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
-
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
-
-# weed-harness - Global Rules
+# weed-harness - Rules for this repository
 
 ## Parallel Execution
 
@@ -98,13 +39,12 @@ reports and never edits):
 ## Fix Discipline (pstack)
 
 - A bug, regression, failing or flaky behaviour, or an `improve-codebase-architecture`
-  candidate to apply → `$matt-fix`: reproduce, prove the root cause, offer 2–4 options
+  candidate to apply → `$fix-anything`: reproduce, prove the root cause, offer 2–4 options
   with one recommended, and after the user's pick fix test-first, then pstack `correct`
   (the mistake class made impossible, its check shown red on the pre-fix code).
-- Every diff a loop produces gets pstack `no-comments` before review (matt-auto,
-  autocode, matt-fix).
-- A PR whose change is a state change a diagram or video cannot show gets As-Is / To-Be
-  statecharts from pstack `statechart` in `pr-visual`.
+- Every diff auto-loop or fix-anything produces gets pstack `no-comments` before review.
+- A PR whose change is a state change a diagram cannot show gets an As-Is / To-Be
+  statechart from pstack `statechart` on its `teach-me` page.
 
 # graft (code context graph)
 

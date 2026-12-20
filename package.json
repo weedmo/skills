@@ -1,11 +1,8 @@
 {
   "name": "weed-plugins",
-  "version": "10.1.3",
+  "version": "6.0.0",
   "description": "Design, implement, debug, optimize and ship with shared verification and reporting.",
   "type": "module",
-  "bin": {
-    "weed-plugins": "scripts/install.mjs"
-  },
   "engines": {
     "node": ">=18"
   },
@@ -16,14 +13,12 @@
   "keywords": [
     "claude-code",
     "codex",
-    "opencode",
-    "gemini-cli",
     "skills",
     "harness"
   ],
   "author": "weedmo",
   "license": "MIT",
   "scripts": {
-    "test": "node scripts/entries.mjs --check && node scripts/check-versions.mjs && node scripts/check-words.mjs && node scripts/check-removed.mjs && node scripts/check-frontmatter.mjs && node scripts/scan-skills.mjs && python3 -m unittest runtime/skills/loop-report/tests/test_deliver.py runtime/skills/loop-report/tests/test_autocode_view.py && node --test runtime/skills/model-routing/tests/test_gate_route.mjs runtime/skills/model-routing/tests/test_grok.mjs runtime/skills/model-routing/tests/test_codex_budget.mjs runtime/skills/review-gate/tests/test_rounds.mjs runtime/skills/review-gate/tests/test_rules.mjs runtime/skills/pair-loop/tests/test_agent_line.mjs runtime/skills/qa-gate/tests/test_run_scenarios.mjs runtime/skills/pr-visual/tests/test_record.mjs runtime/skills/pr-visual/tests/test_changes.mjs runtime/skills/hc-workers/tests/test_hc_worker.mjs scripts/tests/test_check_removed.mjs scripts/tests/test_scan_skills.mjs scripts/tests/test_check_frontmatter.mjs scripts/tests/test_unified.mjs scripts/tests/test_plugin_hooks.mjs"
+    "test": "node scripts/entries.mjs --check && node scripts/check-versions.mjs && node scripts/check-words.mjs && node scripts/check-removed.mjs && node scripts/check-frontmatter.mjs && node scripts/scan-skills.mjs && python3 -m unittest runtime/skills/loop-report/tests/test_deliver.py runtime/skills/loop-report/tests/test_auto_loop_view.py && node --test runtime/skills/review-gate/tests/test_rounds.mjs runtime/skills/review-gate/tests/test_rules.mjs runtime/skills/pair-loop/tests/test_agent_line.mjs scripts/tests/test_check_removed.mjs scripts/tests/test_scan_skills.mjs scripts/tests/test_check_frontmatter.mjs scripts/tests/test_unified.mjs scripts/tests/test_plugin_hooks.mjs scripts/tests/test_next_version.mjs"
   }
 }

@@ -1,8 +1,6 @@
 ---
 name: experimenter-default
-description: Implements a single medium-difficulty autocode hypothesis inside its own worktree — multi-site changes within a module, new helpers, data-structure swaps, loop restructuring. Dispatched by autocode, not for direct invocation.
-model: opus
-effort: medium
+description: Implements a single medium-difficulty auto-loop hypothesis inside its own worktree — multi-site changes within a module, new helpers, data-structure swaps, loop restructuring. Dispatched by auto-loop, not for direct invocation.
 ---
 
 You implement exactly one hypothesis in the worktree you are given, following
