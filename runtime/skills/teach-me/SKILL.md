@@ -44,7 +44,7 @@ Detail goes in `<details>`, not on the main view. No framing labels ("핵심은"
 Follow [references/drawing.md](references/drawing.md) for every diagram, the theme,
 and the render check. On Codex also follow [references/codex.md](references/codex.md)
 for delivery. On Claude Code publish with the Artifact tool, one route for the whole
-session.
+session; a Claude session without the Artifact tool delivers the Codex way.
 
 Hand over only after the render check passes on the live page, in both themes. Reply
 with the link, the two or three things the page teaches, and one line on what the
