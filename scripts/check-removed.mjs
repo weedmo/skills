@@ -38,6 +38,12 @@ export const REMOVED = {
   "pr-visual": [],
   "strategist-max": [],
   "install.mjs": [],
+  // a helper nothing installed, and an MCP server no procedure called
+  "worktree-spawn": [],
+  "compare_results": [],
+  "verify_equivalence": [],
+  "check_gates": [],
+  "render_changes": [],
 };
 
 export function findRemoved(files, read) {

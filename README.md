@@ -53,8 +53,6 @@ maps the old numbers to the new ones.
 - `runtime/skills/<name>/` — every procedure, once. `adapters/<host>/skills/` holds
   generated entry stubs (`node scripts/entries.mjs`).
 - `agents/` — the rsi-loop roles (experimenters and independent tester). No model is pinned.
-- `mcp/` — a local stdio server with `compare_results`, `verify_equivalence` and
-  `check_gates` for rsi-loop's measurements.
 - `hooks/` — the SessionStart and language hooks; `adapters/claude/hooks/` — the
   Claude Code mod (`/board` pane, destructive-command guard).
 
