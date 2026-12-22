@@ -11,7 +11,7 @@ The current session is the coordinator. Own every hypothesis and decision. Deleg
 1. `program.md` exists, target files exist, working tree clean (else stop and say so).
 2. Create the experiment branch in its own worktree — the user's checkout is never moved. If `$WORKTREE_DIR/best` already exists: a `state.json` whose `terminated_reason` is null means an interrupted run → stop and say `run /rsi-loop resume`; otherwise `git worktree remove --force` it. Then `git worktree prune` and `git worktree add "$WORKTREE_DIR/best" -b "rsi-loop/<slug>" HEAD`. `<slug>` is the spec's `slug` when program.md names a spec, else `metric_name` slugified (`p95_latency_ms` → `p95-latency-ms`); if the branch exists, append `-2`, `-3`, …. Run `worktree_setup` inside it if set. Record `base_branch` and `base_commit` (this HEAD) in `state.json`. `best` always means the head of this branch, and every command that touches it runs inside `$WORKTREE_DIR/best`. Resolve `pr_base`: `--pr <base>` / `--no-pr` → else program.md `pr_base` → else `base_branch`.
 3. Have the tester run the guard on the unmodified tree inside `$WORKTREE_DIR/best`; abort if it fails.
-4. Resolve routing (3H). Experimenters are always in-session background subagents in local worktrees.
+4. Read the roles (3H). Experimenters are always in-session background subagents in local worktrees.
 5. Load lessons from `$LESSONS_DIR/*.json`.
 6. **Publish nothing yet**; note with the other pre-flight facts how the board is delivered (Claude Code: `Report delivery: artifact`; Codex: the answer of `python3 <loop-report's dir>/assets/deliver.py probe --page .rsi-loop/report/rsi-loop.html`). Print `PR: rsi-loop/<slug> → <pr_base>` (or `PR: none`) in the same block.
 
@@ -23,7 +23,7 @@ Write `state.json` (`<board>/reference.md` § state.json: branch, base_branch, b
 
 ### 3C: Form one hypothesis in the current session
 
-Check 3F before proposing anything, including at baseline. Inspect the current best code, goal gap, logs, lessons and prior predictions. Identify the most informative remaining uncertainty. Write one new `$HYP_DIR/H{id}.json` (§ Hypothesis) with a falsifiable claim, predicted effect, scoped change, difficulty, and possible responses to either outcome. Record supporting evidence and why this differs from previous attempts. Never delegate hypothesis generation or lock in future rounds.
+Check 3F before proposing anything, including at baseline. Inspect the current best code, goal gap, logs, lessons and prior predictions. Identify the most informative remaining uncertainty. Write one new `$HYP_DIR/H{id}.json` (§ Hypothesis) with a falsifiable claim, predicted effect, scoped change, and possible responses to either outcome. Record supporting evidence and why this differs from previous attempts. Never delegate hypothesis generation or lock in future rounds.
 
 ### 3D: Schedule independent hypotheses
 
@@ -36,12 +36,12 @@ Process the first completion immediately. Advance each ID through implementation
 #### 3D-1: Dispatch one hypothesis
 
 1. Worktree: `git worktree add "$WORKTREE_DIR/H{id}" -b "rsi-loop/H{id}" "$best_commit"`. Run `worktree_setup` inside it if set (note the duration on the first run; if it dominates, say so in the final summary). Record `dispatched_at`.
-2. Route by `difficulty` (3H) and spawn the experimenter **in the background** via 3H and the **experimenter prompt** (`<board>/reference.md` § Experimenter prompt, verbatim, with `experiment_minutes`): edit only `touches`, never `forbidden_zones`, respect `immutable_constraints`; smallest change; local guard before commit; commit `experiment(H{id}): {short}`; write `.rsi-loop/hypotheses/H{id}.result.json` (`status: implemented | crash | beyond_scope`, `commit`, `summary`, `observations`, `obstacle`) in the main checkout; never run the metric, merge, touch other worktrees, or install hooks. The completion notification is verified by reading the result file and the branch; it is a signal, not evidence.
+2. Spawn the experimenter (3H) **in the background** with the **experimenter prompt** (`<board>/reference.md` § Experimenter prompt, verbatim, with `experiment_minutes`): edit only `touches`, never `forbidden_zones`, respect `immutable_constraints`; smallest change; local guard before commit; commit `experiment(H{id}): {short}`; write `.rsi-loop/hypotheses/H{id}.result.json` (`status: implemented | crash`, `commit`, `summary`, `observations`, `obstacle`) in the main checkout; never run the metric, merge, touch other worktrees, or install hooks. The completion notification is verified by reading the result file and the branch; it is a signal, not evidence.
 3. Update the reserved entry in `state.running` with the worker ID.
 
 #### 3D-2: Independent testing
 
-1. For `crash`, skip measurement. For `beyond_scope`, retry once on deep in the same round. Record a second failure as crash with the obstacle.
+1. For `crash`, skip measurement.
 2. Verify the reported commit matches the clean experiment branch and its diff respects scope and preserves evaluation. Reject invalid submissions as crash.
 3. Dispatch a separate tester (§ Tester prompt) on that revision. Await the guard and metric logs. A failed guard, command error or non-finite last line means crash. If configured, screen after the guard and discard with the screen value when worse than the dispatch baseline by more than the noise band. Otherwise require the full metric.
 4. Check the returned revision, exit codes and raw values. Never use the implementer's own checks as the verdict. Only a valid full measurement enters 3D-3.
@@ -65,7 +65,7 @@ else:                                                     # inside $WORKTREE_DIR
             git reset --hard; status = interaction        # kept changes cancelled each other
 ```
 
-One kept hypothesis is one commit on the experiment branch, its message carrying the measurement body (`<board>/reference.md` § Keep commit — metric before → after with delta, noise band, route, claim, board link). The experimenter's `experiment(H{id})` commit stays on `rsi-loop/H{id}` as the squash's source and is deleted with the branch below; `reset --hard` after a failed re-measure discards the staged squash and leaves `best_commit` untouched.
+One kept hypothesis is one commit on the experiment branch, its message carrying the measurement body (`<board>/reference.md` § Keep commit — metric before → after with delta, noise band, claim, board link). The experimenter's `experiment(H{id})` commit stays on `rsi-loop/H{id}` as the squash's source and is deleted with the branch below; `reset --hard` after a failed re-measure discards the staged squash and leaves `best_commit` untouched.
 
 For every terminal result, including skipped measurements, append `results.tsv` (columns, turns and minutes: `<board>/reference.md` § results.tsv), write a lesson to `$LESSONS_DIR/lesson_{seq}.json` (`{iteration, type, description, action, tags}`), `git worktree remove --force "$WORKTREE_DIR/H{id}"`, `git branch -D rsi-loop/H{id}`, `experiments_done += 1`. Clear only this active ID. Count each hypothesis exactly once, including failures. Retries and additional measurements cost no extra rounds.
 
@@ -85,21 +85,21 @@ Check in order before every round:
 - Positive limit reached → `budget_exhausted`.
 - No active IDs and no distinct testable hypothesis after fresh investigation (3E) → `exhausted`. Explain the blocker. Finishing the initial ideas alone never qualifies.
 
-Stop dispatch on target or budget. Drain active IDs through reflection before finalizing. Report any remaining gap. For zero rounds use run-level gate counts and omit per-round statistics.
+Stop dispatch on target or budget. Drain active IDs through reflection before finalizing. Report any remaining gap. For zero rounds omit per-round statistics.
 
 Then remove leftover hypothesis worktrees. The user's checkout is where it was; the experiment branch sits at `best_commit` in `$WORKTREE_DIR/best`.
 
-When `unlazy_gates: true`, have the tester run `node "$UNLAZY_DIR/scripts/gate-check.mjs" --reverify $LOOP_DIR/GATES.md` first, per `$loop-gates`. Compose the summary only on `ALL MET`; otherwise record `ABANDON: <id> <reason>` in the ledger and end as an explicit handoff naming the unmet gates. `target_reached` must be backed by the target gate's measured evidence. **Gates caught** = gates UNMET on that `--reverify`; write it into the last experiment's lesson file as `"gates_caught": n` (`null` when `unlazy_gates` is false) and print it in the summary (`—` when false).
+With at least one keep, have the tester re-run the guard and the metric at `best_commit` in `$WORKTREE_DIR/best` before the summary, and use this measurement, not the recorded one. `target_reached` needs it to meet the target. A failed guard, or a result worse than `best_metric` beyond `noise_band`, ends the run as a handoff (`paused`) that names the failing check, with no PR.
 
 **Collect the kept changes into a PR** — three cases, decided by arithmetic:
 
 - **No keep** → `git worktree remove --force "$WORKTREE_DIR/best"`, `git branch -D rsi-loop/<slug>`; the summary says `PR: none — nothing kept`. The evidence stays in `results.tsv`, the lessons, and the board.
 - **keep ≥ 1 and `pr_base` is `none`** → leave the branch and its worktree; the summary prints the branch and `PR: skipped (--no-pr)`.
-- **keep ≥ 1 with a `pr_base`** → from `$WORKTREE_DIR/best`: first pstack `no-comments` over `base_commit..HEAD` (skipped without pstack; its edits are committed on the experiment branch and become `best_commit` only after the guard and metric gates pass on them), then `$review-gate` (1 cycle, base `base_commit`, writer from the experimenter routes; a fix from either re-runs guard and metric gates; STOP → no PR, handoff), then `git push -u origin rsi-loop/<slug>` (plain push, never force), then `gh pr create --base <pr_base> --head rsi-loop/<slug>` with title `<metric_name>: <baseline> → <best> (<improvement>%)` and the repository PR policy, including summary, a `$teach-me` As-Is / To-Be page when the change is code a reviewer must follow, and the board URL. Record the URL in `state.json` `pr_url` and in the board (`run.pr`). Never merge, never babysit. Check `git ls-remote --heads origin <pr_base>` first: no `origin`, the base not on it, a refused push, or `gh` missing or unauthenticated → one line with the reason (`PR: not opened — base not on origin`), the branch name, and the exact `git push` + `gh pr create` lines for the user; the run still ends normally. Never push the base branch yourself.
+- **keep ≥ 1 with a `pr_base`** → from `$WORKTREE_DIR/best`: first pstack `no-comments` over `base_commit..HEAD` (skipped without pstack; its edits are committed on the experiment branch and become `best_commit` only after the guard and metric pass on them), then `$review-gate` (1 cycle, base `base_commit`, writer = the experimenters' model family; a fix from either re-runs guard and metric; STOP → no PR, handoff), then `git push -u origin rsi-loop/<slug>` (plain push, never force), then `gh pr create --base <pr_base> --head rsi-loop/<slug>` with title `<metric_name>: <baseline> → <best> (<improvement>%)` and the repository PR policy, including summary, a `$teach-me` As-Is / To-Be page when the change is code a reviewer must follow, and the board URL. Record the URL in `state.json` `pr_url` and in the board (`run.pr`). Never merge, never babysit. Check `git ls-remote --heads origin <pr_base>` first: no `origin`, the base not on it, a refused push, or `gh` missing or unauthenticated → one line with the reason (`PR: not opened — base not on origin`), the branch name, and the exact `git push` + `gh pr create` lines for the user; the run still ends normally. Never push the base branch yourself.
 
 Then **publish the board one last time** (3I) with `progress.state: "done"`, `run.terminatedReason` set, and the `outcome` block: `outcome.files` measured with `git diff --numstat <base_commit>..<best_commit>` / `--name-status` (`base_commit` from `state.json`, not the base branch — the user may have kept committing there), one Korean line per file, `.rsi-loop/**` left out. That final page is the report the user keeps; the terminal summary points at it.
 
-**Final summary**: `<board>/reference.md` § Final summary — branch @ best_commit, baseline → best with improvement % and noise band, experiment tally by status, wall clock / experiments per hour / measurement time share, goal and latest lesson, route tally and re-routes, `Gates caught: {n}`, termination reason, the PR line (URL, or why none), kept changes in commit order, refuted hypotheses worth remembering.
+**Final summary**: `<board>/reference.md` § Final summary — branch @ best_commit, baseline → best with improvement % and noise band, experiment tally by status, wall clock / experiments per hour / measurement time share, goal and latest lesson, termination reason, the PR line (URL, or why none), kept changes in commit order, refuted hypotheses worth remembering.
 
 ### 3G: Failure handling
 
@@ -112,12 +112,11 @@ Then **publish the board one last time** (3I) with `progress.state: "done"`, `ru
 | rsi-loop role | Claude Code | Codex | Use when |
 |---|---|---|---|
 | Independent tester | `weed-harness:rsi-tester` | generic read-only agent with shell access | Baseline, candidate, squash and final checks |
-| Experimenter default | `weed-harness:experimenter-default` | `experimenter-default` | One-site or multi-site change inside a module: a constant, flag, prompt or config, an API swap, a new helper |
-| Experimenter deep | `weed-harness:experimenter-deep` | `experimenter-deep` | Algorithm replacement, cross-module restructuring, concurrency, invariants |
+| Experimenter | `weed-harness:experimenter` | generic agent given `agents/experimenter.md` | Every hypothesis |
 
 - The roles carry no model: they run on the session's model unless the user named one
-  for a role at init (`program.md` Routing), which is then passed at spawn.
-- Use Claude Code Agent or Codex spawn_agent. On Codex include the tester instructions from `agents/rsi-tester.md` at plugin root when available and always send § Tester prompt. Keep tester and implementer identities separate. Apply 3D isolation rules to tester calls.
+  for a role at init (`program.md` Models), which is then passed at spawn.
+- Use Claude Code Agent or Codex spawn_agent. On Codex include the role instructions from `agents/` at the plugin root when available and always send § Tester prompt. Keep tester and implementer identities separate. Apply 3D isolation rules to tester calls.
 
 ### 3I: The experiment board
 

@@ -6,7 +6,7 @@ import path from 'node:path';
 const read = file => fs.readFileSync(file,'utf8');
 const json = file => JSON.parse(read(file));
 function checkEntries(dir, host) {
-  const expected=['rsi-loop','design','fix-anything','pair-loop','teach-me','zoom-out',host==='claude'?'setup':'pr-babysit'].sort();
+  const expected=['rsi-loop','design','fix-anything','pair-loop','teach-me','zoom-out',...(host==='claude'?['setup']:[])].sort();
   assert.deepEqual(fs.readdirSync(dir).sort(),expected);
   for (const name of expected) {
     const entry=path.join(dir,name);

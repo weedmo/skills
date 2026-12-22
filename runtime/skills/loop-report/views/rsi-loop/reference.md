@@ -68,14 +68,12 @@ spec: {confirmed spec path|null}
 - **experiment_minutes**: {N} (per experiment, dispatch → result file)
 - **pr_base**: {branch|none}
 
-## Routing
-- **experimenter_routes**: default | deep (per hypothesis, chosen by the session)
+## Models
 - **models**: {session | role=model, …} (only when the user named one)
 
 ## Plateau
 - **consecutive_discard_threshold**: 5
 - **window**: 8
-- **unlazy_gates**: {true|false}
 
 ## Strategy Hints
 {user hints or extra context}
@@ -117,7 +115,6 @@ spec: {confirmed spec path|null}
   "expected_pct": -20,
   "touches": ["src/validate.ts"],
   "depends_on": [],
-  "difficulty": "default",
   "if_confirmed": ["Apply the same memoization to the response serializer (src/serialize.ts)", "Add an LRU bound once hit ratio is known"],
   "if_refuted": ["Schema compile is off the hot path; profile the handler (new hypothesis) before more caching"],
   "priority": 2,
@@ -146,9 +143,9 @@ score in § results.tsv compares against.
 > relevant code, (2) make the smallest change that tests the hypothesis, (3) run the guard
 > `{guard_command}` — on failure fix and retry at most twice, (4) `git add -- {touches} && git commit -m
 > "experiment(H{id}): {short}"`, (5) write `.rsi-loop/hypotheses/H{id}.result.json` in the main
-> checkout with `{ "status": "implemented" | "crash" | "beyond_scope", "commit": "<sha>",
+> checkout with `{ "status": "implemented" | "crash", "commit": "<sha>",
 > "summary": "<what changed>", "observations": "<anything the session should know>",
-> "obstacle": "<only for crash/beyond_scope>" }`. Do **not** run the metric command; the
+> "obstacle": "<only for crash>" }`. Do **not** run the metric command; the
 > independent tester measures. Do not merge, do not touch other worktrees, do not install hooks. You
 > have {experiment_minutes} minutes from now; if the change cannot pass the guard by then, write
 > the result file with `crash` and obstacle `out of time` instead of continuing.
@@ -162,7 +159,6 @@ keep(H007): memoize the compiled validator by schema identity
 
 metric   p95_latency_ms 182.4 -> 147.3 (-19.2%)
 noise    ±2.1
-route    experimenter-default
 claim    per-request schema compilation dominates p95
 board    https://claude.ai/code/artifact/… (or the page path)
 ```
@@ -176,7 +172,7 @@ squashed tree (the re-measure, not the worktree number).
 Tab-separated, append-only, one row per measured or crashed experiment; header written at init:
 
 ```
-seq	hypothesis	route	commit	metric	delta	expected_pct	prediction	turns	minutes	status	note
+seq	hypothesis	commit	metric	delta	expected_pct	prediction	turns	minutes	status	note
 ```
 
 - `delta` — signed percent against the dispatch baseline; `expected_pct` copied from the
@@ -211,11 +207,11 @@ The common keys follow loop-report's contract (`title`, `slug: "rsi-loop"`, `gen
 },
 "hypotheses": [
   { "id": "H007", "seq": 5, "claim": "…", "experiment": "…", "expectedDelta": "-15% ~ -25%", "expectedPct": -20,
-    "status": "keep", "difficulty": "default", "route": "experimenter-default",
+    "status": "keep",
     "worker": { "model": "opus", "effort": "medium", "worktree": ".rsi-loop/worktrees/H007", "dispatchId": "" },
     "touches": ["src/validate.ts"], "dependsOn": [], "priority": 2,
     "metric": 151.0, "delta": -19.2, "commit": "9f8e7d6", "startedAt": "…", "measuredAt": "…", "turns": 14, "minutes": 11.5,
-    "ifConfirmed": ["…"], "ifRefuted": ["…"], "note": "…", "obstacle": "", "rerouted": false }
+    "ifConfirmed": ["…"], "ifRefuted": ["…"], "note": "…", "obstacle": "" }
 ]
 ```
 
@@ -234,7 +230,7 @@ The common keys follow loop-report's contract (`title`, `slug: "rsi-loop"`, `gen
   measurement, a worktree that cannot be created — with the checkable fact in `detail`.
 - `expectedPct`, `turns`, `minutes` mirror the `results.tsv` columns (`null` for `-`); measured
   hypotheses need `expectedPct` and `minutes`.
-- The page derives everything else (improvement %, the trend chart, routes tally, the prediction
+- The page derives everything else (improvement %, the trend chart, the prediction
   hit rate by § results.tsv's rule, ETA from the median experiment duration); never pre-sum
   numbers into the data.
 
@@ -249,8 +245,6 @@ The common keys follow loop-report's contract (`title`, `slug: "rsi-loop"`, `gen
 - Wall clock: {elapsed}; {experiments/hour}; measurement time share {pct}%; median experiment {minutes} min / {turns} turns of {experiment_minutes}
 - Predictions: {hit}/{judged} hit ({pct}%); median |delta − expected_pct| {pp} pp
 - Strategist: session{, escalated at experiment N}
-- Experimenter routes: default {n} / deep {n}; re-routed {n}
-- Gates caught: {n}
 - Termination: {reason}
 - PR: {url} → {pr_base} | none — nothing kept | skipped (--no-pr) | not opened — {reason}, then `git push -u origin {branch}` + `gh pr create --base {pr_base} --head {branch}`
 
@@ -262,10 +256,6 @@ The common keys follow loop-report's contract (`title`, `slug: "rsi-loop"`, `gen
 - H{id} — {claim} → {what the result showed}
 ```
 
-`Gates caught` is the number of gates that came back UNMET on the 3F `--reverify`; `—` when
-`unlazy_gates` is false. The same number goes into the lesson file of the last experiment as
-`"gates_caught": n` (`null` when `unlazy_gates` is false).
-
 ## Status (Step 4)
 
 ```
@@ -275,10 +265,9 @@ The common keys follow loop-report's contract (`title`, `slug: "rsi-loop"`, `gen
 **Best**: {metric_name} {best_metric} (baseline {baseline}, {improvement}%, noise ±{noise_band})
 **Experiments**: {done}/{max} — {kept} keep · {discarded} discard · {crashed} crash · {conflict} conflict · {interaction} interaction
 **Kept commits**: {kept} on the branch{ · PR {pr_url}}
-**Running** ({n}/{parallel}): H012 (default, 4/60 min) · H015 (deep, 1/60 min)
+**Running** ({n}/{parallel}): H012 (4/60 min) · H015 (1/60 min)
 **Latest lesson**: {evidence and next direction}
 **Strategist**: session{ (escalated)} · consecutive discards {n}
-**Routes used**: default {n} / deep {n}
 **Rate**: {experiments/hour}, measurement share {pct}%
 **Board**: {link | tab + path | path} (from `deliver.py show --page .rsi-loop/report/rsi-loop.html`)
 ```
@@ -298,8 +287,6 @@ The common keys follow loop-report's contract (`title`, `slug: "rsi-loop"`, `gen
 ├── lessons/lesson_001.json
 ├── logs/H001.log                   # metric stdout/stderr
 ├── retrospectives/retro_1.md       # written on plateau
-├── GATES.md                        # [unlazy] runnable termination gates
-├── verify/*.mjs                    # [unlazy] gate scripts
 └── report/                         # the experiment board (see 3I)
     ├── rsi-loop.data.json          # what rsi-loop writes
     ├── rsi-loop.html               # what loop-report renders

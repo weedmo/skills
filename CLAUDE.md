@@ -38,8 +38,8 @@ reports and never edits):
 
 ## Fix Discipline (pstack)
 
-- A bug, regression, failing or flaky behaviour, or an `improve-codebase-architecture`
-  candidate to apply → `$fix-anything`: reproduce, prove the root cause, offer 2–4 options
+- A bug, regression, failing or flaky behaviour, or an architecture improvement
+  (`--improve`) → `$fix-anything`: reproduce, prove the root cause, offer 2–4 options
   with one recommended, and after the user's pick fix test-first, then pstack `correct`
   (the mistake class made impossible, its check shown red on the pre-fix code).
 - Every diff rsi-loop or fix-anything produces gets pstack `no-comments` before review.

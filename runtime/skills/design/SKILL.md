@@ -14,12 +14,16 @@ it or correct it.
 
 1. **Read.** The request, the relevant code, `GLOSSARY.md` / ADRs, and any supplied
    spec (keep its slug and D-ids).
-2. **Grill yourself.** Follow `$grilling`'s design tree, but answer every round yourself:
+2. **Grill yourself.** Treat the design as a tree of decisions: settle the ones nothing
+   else depends on being open, then the ones they unblock, and answer each yourself:
    - A fact (what the code does, what a library supports, a current number) → look it
      up. Never guess a fact.
    - A choice → compare the options with evidence and take your recommendation. Record
      it as `가정` with the rejected options and why. A choice the user already stated is `확정`.
-   - Use `$domain-modeling` for terms and `$codebase-design` for modules and interfaces.
+   - Use the project's own terms. A new or fuzzy term gets one precise name in
+     `GLOSSARY.md` (definitions only). Offer an ADR only for a choice that is hard to
+     reverse, surprising later, and a real trade-off.
+   - Prefer modules that hide much behind a small interface, tested through it.
 
    Stop when no decision is left. A branch that reopens twice stays `열림` with both
    options. Do not stop to ask during the loop.

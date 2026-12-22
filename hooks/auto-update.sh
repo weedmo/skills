@@ -3,9 +3,8 @@
 #  1. Codex: fast-forward the local weed-plugins marketplace clone and re-add the
 #     plugin when its version changed (Claude Code updates its own marketplace).
 #  2. pstack (claude / codex): keep it on the commit pinned in pstack.lock.json.
-#  3. unlazy: present, updated at most once a day.
-#  4. graft: CLI present and upgraded once a day, MCP registered, repo index built.
-#  5. this hook's ~/.claude/hooks copy: refreshed from the marketplace clone.
+#  3. graft: CLI present and upgraded once a day, MCP registered, repo index built.
+#  4. this hook's ~/.claude/hooks copy: refreshed from the marketplace clone.
 # Never breaks session startup: every failure prints one line and the hook exits 0.
 set +e
 
@@ -80,20 +79,7 @@ print(r.group(1) if r else '')" "$cxh/config.toml" 2>/dev/null)"
   fi
 fi
 
-# --- 3. unlazy (rsi-loop and pr-babysit gates) ---
-if command -v npx >/dev/null 2>&1; then
-  present=""
-  for d in "$HOME/.claude/skills/unlazy" "$HOME/.codex/skills/unlazy" "$HOME/.agents/skills/unlazy"; do
-    [ -f "$d/scripts/gate-check.mjs" ] && present=1 && break
-  done
-  if [ -z "$present" ]; then
-    timeout 90 npx --yes skills add Leonxlnx/unlazy -g -y >/dev/null 2>&1 && echo "[auto-update] unlazy installed" || fail "unlazy install"
-  elif daily unlazy; then
-    timeout 90 npx --yes skills update unlazy -g -y >/dev/null 2>&1 && stamp unlazy || fail "unlazy update"
-  fi
-fi
-
-# --- 4. graft: the code-context graph (see CLAUDE.md) ---
+# --- 3. graft: the code-context graph (see CLAUDE.md) ---
 if command -v npm >/dev/null 2>&1; then
   if ! command -v graft >/dev/null 2>&1; then
     timeout 120 npm install -g @nanonets/graft >/dev/null 2>&1 && echo "[auto-update] graft installed" || fail "graft install"
@@ -116,7 +102,7 @@ if command -v graft >/dev/null 2>&1; then
   fi
 fi
 
-# --- 5. this hook ---
+# --- 4. this hook ---
 hook_src="$MP/hooks/auto-update.sh"
 hook_dst="$HOME/.claude/hooks/auto-update.sh"
 if [ -f "$hook_src" ] && [ -f "$hook_dst" ] && ! cmp -s "$hook_src" "$hook_dst"; then

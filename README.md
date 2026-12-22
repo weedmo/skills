@@ -11,7 +11,7 @@ Five skills for working with AI coding agents in Claude Code and Codex.
 | `fix-anything` | Reproduces a bug, proves the cause, fixes it, and makes it impossible to repeat. |
 | `zoom-out` | Steps back from a whole project, finds what you actually want, and proposes a much simpler version with proof. Runs only when called. |
 
-Claude Code also gets `setup` (status line and hooks); Codex gets `pr-babysit`.
+Claude Code also gets `setup` (status line and hooks). To watch an open PR, use pstack `babysit`.
 Use `design` → `pair-loop` for builds. For measured work, start directly with a goal or use a confirmed design.
 
 ```text
@@ -34,7 +34,7 @@ codex plugin add weed-harness@weed-plugins
 ```
 
 Run `/weed-harness:setup` once in Claude Code. Its SessionStart hook keeps every PC on
-the latest release, keeps pstack on the pinned commit, and installs unlazy and graft.
+the latest release, keeps pstack on the pinned commit, and installs graft.
 
 ## Releases
 
@@ -52,14 +52,13 @@ maps the old numbers to the new ones.
 
 - `runtime/skills/<name>/` — every procedure, once. `adapters/<host>/skills/` holds
   generated entry stubs (`node scripts/entries.mjs`).
-- `agents/` — the rsi-loop roles (experimenters and independent tester). No model is pinned.
+- `agents/` — the rsi-loop roles (experimenter and independent tester). No model is pinned.
 - `hooks/` — the SessionStart and language hooks; `adapters/claude/hooks/` — the
   Claude Code mod (`/board` pane, destructive-command guard).
 
 ## Development
 
-`npm test` (Node 22+, Python 3). Vendored Matt Pocock skills change only through
-`bash scripts/sync-upstream.sh`. Review rules are in `REVIEW.md`.
+`npm test` (Node 22+, Python 3). Review rules are in `REVIEW.md`.
 
 ## License
 

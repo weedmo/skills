@@ -10,7 +10,6 @@ DIRECTIONS = {"lower", "higher"}
 TIERS = {"session", "deep", "max"}
 STATUSES = {"pending", "running", "measured", "keep", "discard", "crash",
             "conflict", "interaction", "cancelled"}
-DIFFICULTIES = {"default", "deep"}
 TERMINATED = {"budget_exhausted", "target_reached", "exhausted", "plateau", "paused"}
 # These statuses come out of the independent verification, so the number
 # and the order it was measured in must both be there.
@@ -92,8 +91,6 @@ def validate(d):
             active.append(h)
         if st not in STATUSES:
             errors.append("hypothesis %s has unknown status %r" % (hid, st))
-        if h.get("difficulty") not in DIFFICULTIES:
-            errors.append("hypothesis %s needs difficulty in %s" % (hid, sorted(DIFFICULTIES)))
         if st in MEASURED:
             if not _num(h.get("metric")):
                 errors.append("%s hypothesis %s needs a numeric metric (the independent verification)" % (st, hid))
