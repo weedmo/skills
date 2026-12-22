@@ -28,7 +28,7 @@ Record `<base>` = `git rev-parse HEAD` before step 1.
    and runnable without a person, then cut inputs, config and steps until everything
    left is needed for the red. A flaky bug: raise its rate (repeat, stress, narrow the
    timing) until it can be debugged. A slow path: a baseline measurement, then bisect.
-   - No command possible → stop, list what you tried, and ask for access, a captured
+   - No command possible → stop (`--improve`: go on with the candidate's evidence), list what you tried, and ask for access, a captured
      artifact, or leave to add instrumentation. Never hypothesise without one.
    - Show commands and output with secrets replaced by `<REDACTED>`.
    - A wrong sequence of states (a lifecycle, retries, a race, interacting modes): model

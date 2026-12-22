@@ -89,7 +89,7 @@ Stop dispatch on target or budget. Drain active IDs through reflection before fi
 
 Then remove leftover hypothesis worktrees. The user's checkout is where it was; the experiment branch sits at `best_commit` in `$WORKTREE_DIR/best`.
 
-With at least one keep, have the tester re-run the guard and the metric at `best_commit` in `$WORKTREE_DIR/best` before the summary, and use this measurement, not the recorded one. `target_reached` needs it to meet the target. A failed guard, or a result worse than `best_metric` beyond `noise_band`, ends the run as a handoff (`paused`) that names the failing check, with no PR.
+With at least one keep, have the tester re-run the guard and the metric at `best_commit` in `$WORKTREE_DIR/best` before the summary, and use this measurement, not the recorded one. A failed guard, a failed or non-finite metric, a result worse than `best_metric` beyond `noise_band`, or, for `target_reached`, a result that misses the target ends the run as a handoff (`paused`) that names the failing check, with no PR.
 
 **Collect the kept changes into a PR** — three cases, decided by arithmetic:
 

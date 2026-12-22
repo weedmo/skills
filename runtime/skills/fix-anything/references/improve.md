@@ -26,5 +26,7 @@ interface.
 - Step 1: the red command is a test or check that shows the friction (the test that
   needs three mocks, the rule found in two files). When none can exist, say so and use
   the candidate's evidence.
+- Step 4: with evidence only, first pin the current behaviour with a test that passes
+  before and after the change.
 - Step 5: the mistake class is the friction, and the check keeps the old shape from
   coming back (an import-boundary lint, a type the old call no longer compiles against).
