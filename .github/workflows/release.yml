@@ -5,9 +5,6 @@ name: Release
 on:
   push:
     branches: [main]
-  workflow_run:
-    workflows: ['Sync mattpocock skills']
-    types: [completed]
 concurrency:
   group: release
   cancel-in-progress: false
@@ -15,7 +12,6 @@ permissions:
   contents: write
 jobs:
   release:
-    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-// Safety scan for vendored skills before an upstream sync lands on main.
+// Safety scan for the skills this repo ships.
 // Flags three classes of instruction a skill should never carry:
 //   pipe-to-shell  a remote script piped or substituted into a shell
 //   exfiltration   local data uploaded to a host that is not loopback or GitHub
 //   bypass         text telling the agent to switch off or route around safety checks
-// Usage: scan-skills.mjs [dir ...]   (default: the vendored skills listed in
-// mattpocock.lock.json, shared across both hosts). Exit 1 on any finding.
+// Usage: scan-skills.mjs [dir ...]   (default: runtime/skills). Exit 1 on any finding.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -67,15 +66,10 @@ export function scanDir(dir) {
   return out;
 }
 
-export function vendoredDirs() {
-  const lock = JSON.parse(fs.readFileSync(path.join(root, "mattpocock.lock.json"), "utf8"));
-  return lock.skills.map((s) => path.join(root, "runtime", "skills", s));
-}
-
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const dirs = process.argv.slice(2).length ? process.argv.slice(2).map((d) => path.resolve(d)) : vendoredDirs();
+  const dirs = process.argv.slice(2).length ? process.argv.slice(2).map((d) => path.resolve(d)) : [path.join(root, "runtime", "skills")];
   const findings = dirs.flatMap(scanDir);
   for (const f of findings) console.error(`  ✗ ${f.file}:${f.line} [${f.rule}] ${f.text}`);
-  if (!findings.length) console.log(`  ✓ skill safety scan: ${dirs.length} skill directories clean`);
+  if (!findings.length) console.log(`  ✓ skill safety scan: ${dirs.length} tree(s) clean`);
   process.exit(findings.length ? 1 : 0);
 }

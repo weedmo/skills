@@ -8,7 +8,6 @@ Report a broken rule on the `standards` axis; `npm test` checks the mechanical p
 - Every procedure lives once in `runtime/skills`. Host differences are a sentence in
   that procedure, not a second copy. Regenerate the public entries with
   `node scripts/entries.mjs`.
-- Vendored Matt Pocock skills change only through `sync-upstream.sh`, never by hand.
 - A skill that talks with the user carries `background: false`, and every skill,
   command and agent frontmatter stays under 64 KB (`scripts/check-frontmatter.mjs`).
 - No model pinned in a procedure or role file: the user names models, else the session's

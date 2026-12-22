@@ -25,8 +25,8 @@ spec.loader.exec_module(ac)
 
 def hyp(hid, seq, status, delta, expected, minutes=10.0, turns=12):
     return {"id": hid, "seq": seq, "claim": "c", "experiment": "e", "expectedDelta": "x",
-            "expectedPct": expected, "status": status, "difficulty": "default",
-            "route": "experimenter-default", "metric": 100 + delta, "delta": delta,
+            "expectedPct": expected, "status": status,
+            "metric": 100 + delta, "delta": delta,
             "turns": turns, "minutes": minutes}
 
 
@@ -44,9 +44,9 @@ BASE = {
         hyp("H2", 2, "keep", -8.0, -20),       # same sign, < half -> miss
         hyp("H3", 3, "discard", 1.0, -10),     # wrong sign -> miss
         hyp("H4", 4, "keep", -12.0, -20),      # >= half -> hit
-        {"id": "H5", "claim": "c", "status": "crash", "difficulty": "deep", "obstacle": "out of time",
+        {"id": "H5", "claim": "c", "status": "crash", "obstacle": "out of time",
          "turns": None, "minutes": 60.0},
-        {"id": "H6", "claim": "c", "status": "pending", "difficulty": "default", "expectedPct": -5},
+        {"id": "H6", "claim": "c", "status": "pending", "expectedPct": -5},
     ],
 }
 

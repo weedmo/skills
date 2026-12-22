@@ -13,11 +13,10 @@
              terminatedReason: null | budget_exhausted | target_reached | exhausted | plateau | paused },
       hypotheses: [ { id, seq?, claim, experiment, expectedDelta, expectedPct,
                       status: pending|running|measured|keep|discard|crash|conflict|interaction|cancelled,
-                      difficulty: fast|default|deep, route,
                       worker: { model, effort, worktree, dispatchId },
                       touches, dependsOn, priority,
                       metric, delta, commit, startedAt, measuredAt, turns, minutes,
-                      ifConfirmed, ifRefuted, note, obstacle, rerouted } ] }
+                      ifConfirmed, ifRefuted, note, obstacle } ] }
   `seq` is the measurement order and only measured hypotheses carry one;
   `delta` is the signed percent against the best at the time of measurement.
   A prediction is a hit when `delta` has the sign of `expectedPct` and at least
@@ -221,7 +220,6 @@ window.LoopView = (function () {
   }
   function agentLabel(h) {
     var parts = [];
-    if (h.route) parts.push(h.route);
     var w = h.worker || {};
     var ml = [w.model, w.effort].filter(Boolean).join("/");
     if (ml) parts.push(ml);
@@ -249,14 +247,12 @@ window.LoopView = (function () {
       ctx.kvRow(dl2, "파일", (h.touches || []).join(", "), true);
       ctx.kvRow(dl2, "선행", (h.dependsOn || []).join(", "), true);
       ctx.kvRow(dl2, "우선순위", isNum(h.priority) ? "p" + h.priority : "");
-      ctx.kvRow(dl2, "난이도", h.difficulty);
       sc.appendChild(dl2);
       box.appendChild(sc);
 
       var who = ctx.section("워커");
       var dl3 = el("dl", "kv");
       var w = h.worker || {};
-      ctx.kvRow(dl3, "라우트", h.route + (h.rerouted ? " (재라우팅)" : ""));
       ctx.kvRow(dl3, "모델", [w.model, w.effort].filter(Boolean).join(" / "), true);
       ctx.kvRow(dl3, "워크트리", w.worktree, true);
       ctx.kvRow(dl3, "디스패치", w.dispatchId, true);
@@ -473,9 +469,7 @@ window.LoopView = (function () {
 
     var meta = el("div", "nmeta");
     meta.appendChild(statusBadge(st));
-    if (h.difficulty) meta.appendChild(el("span", "badge", h.difficulty));
     if (st === "pending" && isNum(h.priority)) meta.appendChild(el("span", "badge", "p" + h.priority));
-    if (h.rerouted) meta.appendChild(el("span", "badge redirect", "재라우팅"));
     if (isNum(h.seq)) meta.appendChild(el("span", "badge", "#" + h.seq));
     if (isNum(h.delta)) meta.appendChild(deltaSpan(h.delta));
     node.appendChild(meta);
@@ -546,13 +540,6 @@ window.LoopView = (function () {
     stats.appendChild(ctx.stat("실험", String(budget.done || ms.length),
       count("keep") + " 채택 · " + count("discard") + " 기각 · " + (count("conflict") + count("interaction")) +
       " 충돌·상호작용 · " + count("crash") + " 크래시"));
-    var routes = { fast: 0, "default": 0, deep: 0 }, rerouted = 0;
-    ms.forEach(function (h) {
-      if (routes.hasOwnProperty(h.difficulty)) routes[h.difficulty] += 1;
-      if (h.rerouted) rerouted += 1;
-    });
-    stats.appendChild(ctx.stat("라우트", "fast " + routes.fast + " / default " + routes["default"] + " / deep " + routes.deep,
-      "재라우팅 " + rerouted));
     stats.appendChild(hitTile(ctx));
     stats.appendChild(ctx.stat("종료 사유", TERMINATED_LABEL[run.terminatedReason] || run.terminatedReason || "—",
       run.terminatedReason === "target_reached" && isNum(metric.target) ? "목표 " + fmtNum(metric.target) : ""));
@@ -598,7 +585,7 @@ window.LoopView = (function () {
       var table = el("table", "ac-log");
       var thead = el("thead");
       var hr = el("tr");
-      [["#", "num"], ["id", ""], ["주장", ""], ["라우트", ""], ["모델", ""], ["측정값", "num"], ["Δ", "num"], ["예상", "num"], ["분·턴", "num"], ["상태", ""], ["메모", ""]]
+      [["#", "num"], ["id", ""], ["주장", ""], ["모델", ""], ["측정값", "num"], ["Δ", "num"], ["예상", "num"], ["분·턴", "num"], ["상태", ""], ["메모", ""]]
         .forEach(function (c) { hr.appendChild(el("th", c[1] || null, c[0])); });
       thead.appendChild(hr);
       table.appendChild(thead);
@@ -608,9 +595,6 @@ window.LoopView = (function () {
         tr.appendChild(el("td", "num", "#" + h.seq));
         tr.appendChild(el("td", "mono", h.id));
         tr.appendChild(el("td", "claim", h.claim || ""));
-        var rt = el("td", "mono", h.route || h.difficulty || "");
-        if (h.rerouted) { rt.appendChild(document.createTextNode(" ")); rt.appendChild(el("span", "badge redirect", "재라우팅")); }
-        tr.appendChild(rt);
         var w = h.worker || {};
         tr.appendChild(el("td", "mono", [w.model, w.effort].filter(Boolean).join("/")));
         tr.appendChild(el("td", "num mono", isNum(h.metric) ? fmtNum(h.metric) : "—"));
@@ -642,7 +626,6 @@ window.LoopView = (function () {
         var row = el("div", "frow");
         row.appendChild(el("span", "hid", h.id));
         row.appendChild(el("span", null, isNum(h.priority) ? "p" + h.priority : "p—"));
-        row.appendChild(el("span", null, h.difficulty || ""));
         row.appendChild(statusBadge(h.status));
         row.appendChild(el("span", "fclaim", h.claim || ""));
         ctx.clickable(row, "클릭하면 이 가설의 상세를 봅니다", function () { openHyp(h, ctx); });

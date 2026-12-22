@@ -38,6 +38,24 @@ export const REMOVED = {
   "pr-visual": [],
   "strategist-max": [],
   "install.mjs": [],
+  // a helper nothing installed, and an MCP server no procedure called
+  "worktree-spawn": [],
+  "compare_results": [],
+  "verify_equivalence": [],
+  "check_gates": [],
+  "render_changes": [],
+  // folded into fix-anything and design, or left to pstack
+  "diagnosing-bugs": [],
+  "improve-codebase-architecture": [],
+  "codebase-design": [],
+  "domain-modeling": [],
+  "sync-upstream": [],
+  "mattpocock.lock": [],
+  "loop-gates": [],
+  "unlazy": [".gitignore"],
+  "pr-babysit": [],
+  "experimenter-default": [],
+  "experimenter-deep": [],
 };
 
 export function findRemoved(files, read) {

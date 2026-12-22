@@ -8,7 +8,7 @@ argument-hint: '"<goal>" [N] [--parallel N] | init [N] [--spec <path>] | run [--
 
 The session owns the goal, hypotheses, decisions and memory. A round tests one hypothesis against a fixed metric and correctness guard. A design spec can seed the search. Its proposed experiments never limit the search space within the agreed scope.
 
-Use `$loop-report` for the live board and `$loop-gates` for optional completion checks. `<board>` means `<loop-report's dir>/views/rsi-loop`. Read the relevant sections of its `reference.md` for templates and prompts.
+Use `$loop-report` for the live board. `<board>` means `<loop-report's dir>/views/rsi-loop`. Read the relevant sections of its `reference.md` for templates and prompts.
 
 ## Step 0: Paths
 
@@ -25,4 +25,4 @@ Accept `--parallel N` on direct goals and run (1–4, default 2). Each independe
 
 ## Step 4: Status (`/rsi-loop status`)
 
-Read `state.json`, `results.tsv`, and `hypotheses/*.json`; display the block from `<board>/reference.md` § Status (branch and PR base, best vs baseline, experiment tally, kept commits, running, latest lesson, session, routes used, rate, the PR URL once opened, and the last published board URL from `state.json` `board_url`).
+Read `state.json`, `results.tsv`, and `hypotheses/*.json`; display the block from `<board>/reference.md` § Status (branch and PR base, best vs baseline, experiment tally, kept commits, running, latest lesson, session, rate, the PR URL once opened, and the last published board URL from `state.json` `board_url`).

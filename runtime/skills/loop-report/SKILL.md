@@ -21,7 +21,7 @@ python3 <this skill's dir>/assets/render.py \
   --view <this skill's dir>/views/<loop>/view.html
 ```
 
-The script validates the common contract below, then the view's own `validate.py`, and refuses to write a page that would render wrong — so a regeneration is "edit the JSON, rerun the script". Never splice the shell or a view by hand (no `cp` + `sed`/`perl`): a hand-rolled substitution silently ate 30 KB of the shell in testing. Never edit the shell's or a view's CSS/JS. If `python3` is missing, say so and stop.
+The script validates the common contract below, then the view's own `validate.py`, and refuses to write a page that would render wrong — so a regeneration is "edit the JSON, rerun the script". Never splice the shell or a view by hand (no `cp` + `sed`/`perl`). Never edit the shell's or a view's CSS/JS. If `python3` is missing, say so and stop.
 
 **Deliver** — after every build. Which way depends on the platform:
 
@@ -36,8 +36,6 @@ python3 <this skill's dir>/assets/deliver.py show    --page <dir>/<slug>.html
 ```
 
 Its verbs, the one-line JSON answer, the opener fallbacks and `delivery.json` are in [references/deliver.md](references/deliver.md); read it before the first `probe`.
-
-Loops that call these scripts require weed-harness ≥ 3.1 (the version that ships `deliver.py`); when the script is missing, say `weed-harness 3.1 required: deliver.py missing` once and hand over the rendered path.
 
 ## Common data contract
 

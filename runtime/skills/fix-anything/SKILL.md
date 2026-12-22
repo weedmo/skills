@@ -1,6 +1,6 @@
 ---
 name: fix-anything
-description: "Fix loop for a bug, a regression, or a codebase-improvement candidate: reproduce with $diagnosing-bugs, prove the root cause, lay out 2–4 fix options with the most realistic one recommended, and after the pick fix test-first, run the tests, make the mistake class impossible with pstack correct, clean comments with pstack no-comments, and review with $review-gate. Use when something is broken, failing, flaky or slow and must be fixed. --improve starts from $improve-codebase-architecture and applies the picked candidate the same way."
+description: "Fix loop for a bug, a regression, or a codebase-improvement candidate: reproduce it with one command, prove the root cause, lay out 2–4 fix options with the most realistic one recommended, and after the pick fix test-first, run the tests, make the mistake class impossible with pstack correct, clean comments with pstack no-comments, and review with $review-gate. Use when something is broken, failing, flaky or slow and must be fixed. --improve looks for architectural friction instead and applies the picked candidate the same way."
 background: false
 ---
 
@@ -15,27 +15,29 @@ other model family only reads.
 | Mode | Starts from | The problem |
 |---|---|---|
 | default | a bug report, failing test, error, flaky or slow path | the user's exact symptom |
-| `--improve` | `$improve-codebase-architecture`; the candidate the user picks and grills | the friction that candidate names (a shallow module, a leaked seam, a rule kept in two places) |
+| `--improve` | [references/improve.md](references/improve.md); the candidate the user picks | the friction that candidate names (a shallow module, a leaked seam, a rule kept in two places) |
 
-`--auto` adopts the recommended option without asking (step 3). rsi-loop and
-pr-babysit runs imply it.
+`--auto` adopts the recommended option without asking (step 3).
 
 ## Steps
 
 Record `<base>` = `git rev-parse HEAD` before step 1.
 
-1. **Reproduce.** `$diagnosing-bugs` Phases 1–2: one red-capable, deterministic,
-   fast command that goes red on the user's exact symptom, minimised. No command
-   → stop as that skill says; never hypothesise without one. `--improve`: the
-   command is a test or check that shows the friction (the test that needs three
-   mocks, the rule found in two files); when none can exist, say so and use the
-   candidate's evidence. When the bug is a wrong sequence of states (a lifecycle,
-   retries, a race, interacting modes), model it with pstack `statechart`, give
-   its bug path, and replay that path against the code as the red command.
-2. **Root cause.** `$diagnosing-bugs` Phases 3–4: 3–5 ranked hypotheses, each
-   falsified or confirmed with the loop. Name the cause with evidence (file:line,
-   the assertion that flips). The symptom site is not the cause until the loop
-   shows it.
+1. **Reproduce.** Before any theory, get one command that you have run and seen go red
+   on the user's exact symptom, not on a nearby failure. Make it deterministic, fast
+   and runnable without a person, then cut inputs, config and steps until everything
+   left is needed for the red. A flaky bug: raise its rate (repeat, stress, narrow the
+   timing) until it can be debugged. A slow path: a baseline measurement, then bisect.
+   - No command possible → stop (`--improve`: go on with the candidate's evidence), list what you tried, and ask for access, a captured
+     artifact, or leave to add instrumentation. Never hypothesise without one.
+   - Show commands and output with secrets replaced by `<REDACTED>`.
+   - A wrong sequence of states (a lifecycle, retries, a race, interacting modes): model
+     it with pstack `statechart`, give its bug path, and replay that path as the command.
+2. **Root cause.** Write 3–5 ranked hypotheses, each with the prediction that would
+   refute it, and show them without waiting. Test one variable at a time; tag temporary
+   logs with one unique prefix and remove them by it. Name the cause with evidence
+   (file:line, the assertion that flips). The symptom site is not the cause until the
+   command shows it.
 3. **Options.** 2–4 fixes of the cause. One table: option · what changes · risk ·
    cost · how a recurrence is blocked (architecture / type / lint / test) ·
    verdict. Mark one **recommended**: it removes the cause, has the smallest
@@ -48,9 +50,11 @@ Record `<base>` = `git rev-parse HEAD` before step 1.
    - An option that changes an external interface or data meaning, or that splits
      into several deliverables → hand off to `$design` with the cause and the
      table; stop here.
-4. **Fix and test.** `$tdd`: the red command becomes a regression test in the
-   suite first, then the chosen option goes in and the test turns green. Run the
-   project's full test, lint and build commands. A failure is yours to fix, at
+4. **Fix and test.** The red command first becomes a regression test that fails, placed
+   where the real call pattern is exercised, with expected values that do not come from
+   the code under test. Then the chosen option turns it green, and the original,
+   un-minimised scenario too. No such place for a test → that is a finding; report it.
+   Run the project's full test, lint and build commands. A failure is yours to fix, at
    most twice more; then stop with the failing command and its output.
 5. **Make it impossible: pstack `correct`.** Scope it to this mistake class: the
    cause from step 2 plus the same pattern elsewhere in the touched area. Take
@@ -58,9 +62,7 @@ Record `<base>` = `git rev-parse HEAD` before step 1.
    check whose error names the fix, then a test, docs last. **Prove it**: run the
    new check against the pre-fix code (a scratch worktree at `<base>`) and show
    it red, then green on HEAD. Add the rule and its enforcer to the instruction
-   file's rule table as `correct` says. `--improve`: the class is the friction,
-   and the check keeps the old shape from coming back (an import-boundary lint,
-   a type the old call no longer compiles against).
+   file's rule table as `correct` says.
 6. **Comments: pstack `no-comments`** over `<base>..HEAD` and the working tree.
    Act on accepted findings. A constraint encoding needs the user's approval;
    under `--auto` report it open. Re-run step 4's commands after its edits.
@@ -81,11 +83,3 @@ Codex calls `$pstack:<name>`. Not installed → say `pstack missing` once (the w
 SessionStart hook installs it on the next start). Step 5 then still follows its level order and red
 proof by hand; step 6 is skipped and reported as skipped. Never claim a pstack
 pass that did not run.
-
-## Red flags
-
-- Reading code for a theory before the red command exists.
-- Options that only guard the symptom.
-- Picking an option for the user in an interactive session.
-- A `correct` check never shown failing on the pre-fix code.
-- Docs-only prevention where a type, lint or test could enforce it.

@@ -16,7 +16,6 @@ const CAPS = {
   "runtime/skills/fix-anything/SKILL.md": 950,
   "runtime/skills/review-gate/SKILL.md": 650,
   "runtime/skills/loop-report/SKILL.md": 800,
-  "runtime/skills/loop-gates/SKILL.md": 700,
 };
 // What one invocation reads together. Name -> [files, cap].
 const CHAINS = {
