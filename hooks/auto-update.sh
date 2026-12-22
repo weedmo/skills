@@ -17,23 +17,26 @@ daily() { [ "$(cat "$HOME/.agents/.$1-stamp" 2>/dev/null)" != "$today" ]; }
 stamp() { printf '%s\n' "$today" > "$HOME/.agents/.$1-stamp"; }
 
 # --- 1. Codex marketplace sync ---
-CODEX_CFG="$HOME/.codex/config.toml"
+CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
+CODEX_CFG="$CODEX_DIR/config.toml"
 if [ -n "$PY" ] && [ -f "$CODEX_CFG" ] && command -v codex >/dev/null 2>&1; then
-  read -r CODEX_KIND CODEX_MKT <<<"$("$PY" - "$CODEX_CFG" <<'PY'
+  read -r CODEX_KIND CODEX_HAS CODEX_MKT <<<"$("$PY" - "$CODEX_CFG" <<'PY'
 import sys, tomllib
 try:
-    m = tomllib.load(open(sys.argv[1], 'rb')).get('marketplaces', {}).get('weed-plugins', {})
+    c = tomllib.load(open(sys.argv[1], 'rb'))
 except Exception:
-    m = {}
-print(m.get('source_type', ''), m.get('source', ''))
+    c = {}
+m = c.get('marketplaces', {}).get('weed-plugins', {})
+has = 'weed-harness@weed-plugins' in c.get('plugins', {})
+print(m.get('source_type', 'none'), 'yes' if has else 'no', m.get('source', ''))
 PY
 )"
   if [ "$CODEX_KIND" = "git" ]; then
     if timeout 30 codex plugin marketplace upgrade weed-plugins </dev/null >/dev/null 2>&1; then
-      ver="$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['version'])" "$HOME/.codex/.tmp/marketplaces/weed-plugins/.codex-plugin/plugin.json" 2>/dev/null)"
+      ver="$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['version'])" "$CODEX_DIR/.tmp/marketplaces/weed-plugins/.codex-plugin/plugin.json" 2>/dev/null)"
       if [ -z "$ver" ]; then
         fail "Codex marketplace snapshot has no readable version"
-      elif [ ! -d "$HOME/.codex/plugins/cache/weed-plugins/weed-harness/$ver" ] && grep -q '"weed-harness@weed-plugins"' "$CODEX_CFG"; then
+      elif [ ! -d "$CODEX_DIR/plugins/cache/weed-plugins/weed-harness/$ver" ] && [ "$CODEX_HAS" = "yes" ]; then
         timeout 120 codex plugin add weed-harness@weed-plugins </dev/null >/dev/null 2>&1 && \
           echo "[auto-update] Codex weed-harness updated to $ver" || fail "codex plugin add weed-harness; retried next session"
       fi
@@ -48,7 +51,7 @@ PY
        [ -z "$(git -C "$CODEX_MKT" status --porcelain)" ] && \
        git -C "$CODEX_MKT" merge -q --ff-only origin/main 2>/dev/null; then
       [ "$before" != "$(git -C "$CODEX_MKT" rev-parse HEAD)" ] && : > "$pending"
-      if [ -f "$pending" ] && grep -q '"weed-harness@weed-plugins"' "$CODEX_CFG"; then
+      if [ -f "$pending" ] && [ "$CODEX_HAS" = "yes" ]; then
         timeout 120 codex plugin add weed-harness@weed-plugins >/dev/null 2>&1 && rm -f "$pending" && \
           echo "[auto-update] Codex weed-harness updated" || fail "codex plugin add weed-harness; retried next session"
       fi
