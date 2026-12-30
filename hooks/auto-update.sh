@@ -20,24 +20,39 @@ stamp() { printf '%s\n' "$today" > "$HOME/.agents/.$1-stamp"; }
 # --- 1. Codex marketplace sync ---
 CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
 CODEX_CFG="$CODEX_DIR/config.toml"
-if [ -n "$PY" ] && [ -f "$CODEX_CFG" ] && command -v codex >/dev/null 2>&1; then
-  read -r CODEX_KIND CODEX_HAS CODEX_MKT <<<"$("$PY" - "$CODEX_CFG" <<'PY'
-import sys, tomllib
-try:
-    c = tomllib.load(open(sys.argv[1], 'rb'))
-except Exception:
-    c = {}
-m = c.get('marketplaces', {}).get('weed-plugins', {})
-has = 'weed-harness@weed-plugins' in c.get('plugins', {})
-print(m.get('source_type', 'none'), 'yes' if has else 'no', m.get('source', ''))
+# Prints: marketplace kind, weed-harness state, new pstack state, full pstack state, marketplace
+# source. A state is on, off or no. Reads the tables by regex: tomllib needs Python 3.11.
+codex_tables() {
+  "$PY" - "$CODEX_CFG" <<'PY'
+import re, sys
+tables, cur = {}, {}
+for line in open(sys.argv[1], encoding='utf-8'):
+    head = re.match(r'\s*\[([^\[\]]+)\]\s*(?:#.*)?$', line)
+    pair = re.match(r'''\s*(\w+)\s*=\s*(?:"([^"]*)"|'([^']*)'|(\w+))''', line)
+    if head:
+        cur = tables.setdefault(re.sub('["\']', '', head[1]).replace(' ', ''), {})
+    elif line.lstrip().startswith('['):
+        cur = {}
+    elif pair:
+        cur[pair[1]] = pair[2] or pair[3] or pair[4] or ''
+def state(plugin):
+    table = tables.get('plugins.' + plugin)
+    return 'no' if table is None else 'off' if table.get('enabled') == 'false' else 'on'
+market = tables.get('marketplaces.weed-plugins', {})
+full = state('pstack@pstack-claude')
+if full == 'no' and 'marketplaces.pstack-claude' in tables:
+    full = 'on'
+print(market.get('source_type', 'none'), state('weed-harness@weed-plugins'), state('pstack@weed-plugins'), full, market.get('source', ''))
 PY
-)"
+}
+if [ -n "$PY" ] && [ -f "$CODEX_CFG" ] && command -v codex >/dev/null 2>&1; then
+  read -r CODEX_KIND CODEX_HAS _ _ CODEX_MKT <<<"$(codex_tables)"
   if [ "$CODEX_KIND" = "git" ]; then
     if timeout 30 codex plugin marketplace upgrade weed-plugins </dev/null >/dev/null 2>&1; then
       ver="$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['version'])" "$CODEX_DIR/.tmp/marketplaces/weed-plugins/.codex-plugin/plugin.json" 2>/dev/null)"
       if [ -z "$ver" ]; then
         fail "Codex marketplace snapshot has no readable version"
-      elif [ ! -d "$CODEX_DIR/plugins/cache/weed-plugins/weed-harness/$ver" ] && [ "$CODEX_HAS" = "yes" ]; then
+      elif [ ! -d "$CODEX_DIR/plugins/cache/weed-plugins/weed-harness/$ver" ] && [ "$CODEX_HAS" != "no" ]; then
         timeout 120 codex plugin add weed-harness@weed-plugins </dev/null >/dev/null 2>&1 && \
           echo "[auto-update] Codex weed-harness updated to $ver" || fail "codex plugin add weed-harness; retried next session"
       fi
@@ -52,7 +67,7 @@ PY
        [ -z "$(git -C "$CODEX_MKT" status --porcelain)" ] && \
        git -C "$CODEX_MKT" merge -q --ff-only origin/main 2>/dev/null; then
       [ "$before" != "$(git -C "$CODEX_MKT" rev-parse HEAD)" ] && : > "$pending"
-      if [ -f "$pending" ] && [ "$CODEX_HAS" = "yes" ]; then
+      if [ -f "$pending" ] && [ "$CODEX_HAS" != "no" ]; then
         timeout 120 codex plugin add weed-harness@weed-plugins >/dev/null 2>&1 && rm -f "$pending" && \
           echo "[auto-update] Codex weed-harness updated" || fail "codex plugin add weed-harness; retried next session"
       fi
@@ -65,48 +80,58 @@ fi
 # --- 2. pstack from weed-plugins ---
 # plugins/pstack holds only the skills weed-harness uses. It is installed first and the
 # full pstack-claude plugin removed after, so a failure leaves a working pstack behind.
+# A pstack the user disabled is left alone: installing would switch it back on.
 manifest_version() { "$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['version'])" "$1" 2>/dev/null; }
-ccfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 want="$([ -n "$PY" ] && manifest_version "$MP/plugins/pstack/.claude-plugin/plugin.json")"
 if [ -n "$want" ] && command -v claude >/dev/null 2>&1; then
-  read -r have old <<<"$("$PY" - "$ccfg/plugins" <<'PY'
+  read -r have full off <<<"$("$PY" - "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" <<'PY'
 import json, sys
 def load(name):
     try:
         return json.load(open(f'{sys.argv[1]}/{name}'))
     except Exception:
         return {}
-rows = load('installed_plugins.json').get('plugins', {}).get('pstack@weed-plugins') or [{}]
-print(rows[0].get('version') or 'none', 'yes' if 'pstack-claude' in load('known_marketplaces.json') else 'no')
+# One row per scope and project; only the user-scope install covers every repo.
+rows = load('plugins/installed_plugins.json').get('plugins', {}).get('pstack@weed-plugins', [])
+have = next((r.get('version') for r in rows if r.get('scope') == 'user'), None)
+enabled = load('settings.json').get('enabledPlugins', {})
+off = any(enabled.get(p) is False for p in ('pstack@weed-plugins', 'pstack@pstack-claude'))
+print(have or 'none', 'yes' if 'pstack-claude' in load('plugins/known_marketplaces.json') else 'no', 'yes' if off else 'no')
 PY
 )"
-  verb=update; [ "$have" = "none" ] && verb=install
-  if [ "$have" = "$want" ]; then
-    :
-  elif timeout 120 claude plugin "$verb" pstack@weed-plugins </dev/null >/dev/null 2>&1; then
-    have="$want"; echo "[auto-update] pstack $want installed (claude)"
-  else
-    fail "claude plugin $verb pstack; retried next session"
-  fi
-  if [ "$have" = "$want" ] && [ "$old" = "yes" ]; then
-    timeout 60 claude plugin marketplace remove pstack-claude </dev/null >/dev/null 2>&1 && \
-      echo "[auto-update] full pstack-claude plugin removed (claude)" || fail "remove pstack-claude (claude); retried next session"
+  if [ "$off" = "no" ]; then
+    verb=update; [ "$have" = "none" ] && verb=install
+    if [ "$have" = "$want" ]; then
+      :
+    elif timeout 120 claude plugin "$verb" --scope user pstack@weed-plugins </dev/null >/dev/null 2>&1; then
+      have="$want"; echo "[auto-update] pstack $want installed (claude)"
+    else
+      fail "claude plugin $verb pstack; retried next session"
+    fi
+    if [ "$have" = "$want" ] && [ "$full" = "yes" ]; then
+      timeout 60 claude plugin marketplace remove pstack-claude </dev/null >/dev/null 2>&1 && \
+        echo "[auto-update] full pstack-claude plugin removed (claude)" || fail "remove pstack-claude (claude); retried next session"
+    fi
   fi
 fi
-if [ "${CODEX_HAS:-no}" = "yes" ]; then
+if [ "${CODEX_HAS:-no}" != "no" ]; then
   mkt="$CODEX_MKT"; [ "$CODEX_KIND" = "git" ] && mkt="$CODEX_DIR/.tmp/marketplaces/weed-plugins"
-  old_codex_pstack() { grep -Eq '^\[(marketplaces\.pstack-claude|plugins\."pstack@pstack-claude")\]' "$CODEX_CFG"; }
   want="$(manifest_version "$mkt/plugins/pstack/.codex-plugin/plugin.json")"
-  cache="$CODEX_DIR/plugins/cache/weed-plugins/pstack/$want"
-  if [ -n "$want" ] && [ ! -d "$cache" ]; then
-    timeout 120 codex plugin add pstack@weed-plugins </dev/null >/dev/null 2>&1 && \
-      echo "[auto-update] pstack $want installed (codex)" || fail "codex plugin add pstack; retried next session"
-  fi
-  if [ -n "$want" ] && [ -d "$cache" ] && old_codex_pstack; then
-    timeout 60 codex plugin remove pstack@pstack-claude </dev/null >/dev/null 2>&1
-    timeout 60 codex plugin marketplace remove pstack-claude </dev/null >/dev/null 2>&1
-    old_codex_pstack && \
-      fail "remove pstack-claude (codex); retried next session" || echo "[auto-update] full pstack-claude plugin removed (codex)"
+  read -r _ _ have full _ <<<"$(codex_tables)"
+  if [ -n "$want" ] && [ "$have" != "off" ] && [ "$full" != "off" ]; then
+    if [ "$have" = "no" ] || [ ! -d "$CODEX_DIR/plugins/cache/weed-plugins/pstack/$want" ]; then
+      if timeout 120 codex plugin add pstack@weed-plugins </dev/null >/dev/null 2>&1; then
+        have=on; echo "[auto-update] pstack $want installed (codex)"
+      else
+        have=no; fail "codex plugin add pstack; retried next session"
+      fi
+    fi
+    if [ "$have" = "on" ] && [ "$full" = "on" ]; then
+      timeout 60 codex plugin remove pstack@pstack-claude </dev/null >/dev/null 2>&1
+      timeout 60 codex plugin marketplace remove pstack-claude </dev/null >/dev/null 2>&1
+      read -r _ _ _ full _ <<<"$(codex_tables)"
+      [ "$full" = "no" ] && echo "[auto-update] full pstack-claude plugin removed (codex)" || fail "remove pstack-claude (codex); retried next session"
+    fi
   fi
 fi
 

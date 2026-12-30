@@ -37,4 +37,4 @@ When someone else measured the number, such as a subagent or a teammate, rerun i
 ## Other perf material
 
 - Vet the baseline before you plan from it, and every number after that.
-- Vet the **Hillclimb** playbook's harness before it is frozen. The frozen harness then prints error and work counts, so each keep-or-revert checks questions 4 and 7 for free.
+- Vet a measurement harness before it is frozen. The frozen harness then prints error and work counts, so each keep-or-revert checks questions 4 and 7 for free.

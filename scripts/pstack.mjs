@@ -78,7 +78,7 @@ const EDITS = {
     [" (edit there, rerun `tools/generate.mjs`)", " upstream"],
     ["; `/setup-pstack` writes it and lists its path per runtime", " (`~/.claude/pstack-models.md` on Claude Code)"],
   ],
-  "skills/benchmark-checklist/SKILL.md": [["Vet the **Perf issue** playbook's baseline before the playbook plans from it", "Vet the baseline before you plan from it"]],
+  "skills/benchmark-checklist/SKILL.md": [["Vet the **Perf issue** playbook's baseline before the playbook plans from it", "Vet the baseline before you plan from it"], ["Vet the **Hillclimb** playbook's harness", "Vet a measurement harness"]],
   "skills/recall/SKILL.md": [
     ...OTHER_HOSTS,
     ["One specific prior chat to resume is the `session-pickup` playbook, not this. Turning habits into a durable skill is `automate-me`.", "One specific prior chat to resume is not this: read that transcript directly."],
@@ -119,11 +119,11 @@ export function droppedRefs(text, dropped) {
     ).test(text));
 }
 
-export function manifests(version, upstream) {
+export function manifests(version) {
   const base = {
     name: "pstack",
     version,
-    description: `The ${KEEP.length} pstack skills weed-harness uses, from pstack ${upstream}. Original pstack by Lauren Tan (poteto), port by Michael Denyer.`,
+    description: `The ${KEEP.length} pstack skills weed-harness uses. Original pstack by Lauren Tan (poteto), port by Michael Denyer.`,
     author: { name: "Michael Denyer", url: "https://github.com/michael-denyer" },
     homepage: "https://github.com/michael-denyer/pstack-claude",
     repository: "https://github.com/weedmo/skills",
@@ -146,7 +146,7 @@ export function manifests(version, upstream) {
   };
 }
 export function writeManifests(version) {
-  for (const [file, data] of Object.entries(manifests(version, json(path.join(root, "pstack.lock.json")).version)))
+  for (const [file, data] of Object.entries(manifests(version)))
     write(path.join(OUT, file), JSON.stringify(data, null, 2) + "\n");
 }
 
@@ -165,6 +165,8 @@ function build(checkout) {
 
   const texts = new Map(files.filter((f) => f.endsWith(".md")).map((f) => [f, applyEdits(f, read(path.join(src, f)), EDITS[f] ?? [])]));
   const dead = [...texts].filter(([f]) => !f.includes("/licenses/")).flatMap(([f, t]) => droppedRefs(t, dropped).map((s) => `${f} names ${s}`));
+  // Playbooks belong to poteto-mode, which is not kept.
+  for (const [f, t] of texts) if (/playbook/i.test(t)) dead.push(`${f} names a playbook`);
   if (dead.length) throw Error(`References to skills that are not kept (add to CALLED or EDITS):\n  ${dead.join("\n  ")}`);
 
   fs.rmSync(OUT, { recursive: true, force: true });
@@ -187,7 +189,7 @@ export function callers(text) {
 export function check() {
   const problems = [];
   const version = json(path.join(root, "package.json")).version;
-  for (const [file, data] of Object.entries(manifests(version, json(path.join(root, "pstack.lock.json")).version)))
+  for (const [file, data] of Object.entries(manifests(version)))
     if (JSON.stringify(json(path.join(OUT, file))) !== JSON.stringify(data)) problems.push(`plugins/pstack/${file} is stale; build again`);
 
   const files = walk(OUT);
