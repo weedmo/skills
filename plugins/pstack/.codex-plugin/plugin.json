@@ -1,0 +1,24 @@
+{
+  "name": "pstack",
+  "version": "6.2.2",
+  "description": "The 19 pstack skills weed-harness uses. Original pstack by Lauren Tan (poteto), port by Michael Denyer.",
+  "author": {
+    "name": "Michael Denyer",
+    "url": "https://github.com/michael-denyer"
+  },
+  "homepage": "https://github.com/michael-denyer/pstack-claude",
+  "repository": "https://github.com/weedmo/skills",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "pstack",
+    "shortDescription": "The pstack skills weed-harness uses",
+    "longDescription": "The 19 pstack skills weed-harness uses. Original pstack by Lauren Tan (poteto), port by Michael Denyer.",
+    "developerName": "Michael Denyer (port of Lauren Tan's pstack)",
+    "category": "Coding",
+    "capabilities": [
+      "Read",
+      "Write"
+    ]
+  }
+}

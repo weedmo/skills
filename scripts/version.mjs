@@ -1,11 +1,12 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { writeManifests } from './pstack.mjs';
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const files = ['package.json', '.claude-plugin/plugin.json', '.codex-plugin/plugin.json', '.claude-plugin/marketplace.json'];
 const data = files.map(file => JSON.parse(fs.readFileSync(file, 'utf8')));
 let version = process.argv[2];
 if (version === 'patch') version = data[0].version.replace(/\d+$/, n => String(Number(n)+1));
 if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) throw Error('Expected x.y.z or patch');
-data.at(-1).plugins[0].version = version;
+for (const plugin of data.at(-1).plugins) plugin.version = version;
 data.forEach((item,i) => fs.writeFileSync(files[i], JSON.stringify({...item,version},null,2)+'\n'));
-
+writeManifests(version);

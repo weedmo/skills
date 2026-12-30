@@ -61,3 +61,24 @@ pstack은 hook까지 배포하는 서드파티 플러그인이라, 매일 upstre
 
 4. `install.mjs --dry-run`이 고정 SHA를 포함한 설치 명령을 보이고, 고정되지 않은 기존 설치에는 remove → add@sha → install을 보인다.
 5. hook을 두 번 돌려도 두 번째는 아무것도 하지 않는다(설치 ref가 이미 lock과 같음).
+
+## 필요한 skill만 배포 (2026-12-30)
+
+pstack 68개 중 weed-harness가 쓰는 것은 일부인데, 설명은 매 세션 전부 올라온다. Claude Code의
+`skillOverrides`는 마켓플레이스 플러그인의 skill에 적용되지 않으므로 골라 끌 수 없다. 그래서
+고정 커밋에서 필요한 19개만 뽑아 `pstack@weed-plugins`로 배포한다. D8–D10을 대체한다.
+
+| ID | 질문 | 선택 | 근거 |
+|---|---|---|---|
+| D12 | 남기는 기준 | weed-harness가 이름으로 부르는 skill 11개와, 그 skill이 부르는 8개 (`scripts/pstack.mjs`의 `USED`, `CALLED`) | 사용자 확정 |
+| D13 | 플러그인 이름 | `pstack` 유지 | `/pstack:correct` 같은 기존 호출이 그대로 동작 |
+| D14 | 업스트림 수정 | 원문 복사가 기본. 빠진 skill을 가리키는 문장만 `EDITS`로 고치고, 정확히 한 번 일치하지 않으면 빌드 실패. Codex 매핑만 직접 쓴 짧은 문서로 교체 | 업스트림이 바뀌면 조용히 깨지지 않고 주간 PR 작업에서 드러난다 |
+| D15 | 버전 | weed-harness와 같은 버전 | 추출 목록만 바뀌어도 설치본이 갱신된다 |
+| D16 | 기존 설치 교체 | SessionStart hook이 새 pstack을 먼저 설치하고, 성공한 뒤에만 `pstack-claude`를 지운다 | 중간에 실패해도 pstack이 남는다 |
+| D17 | 사용자가 끈 pstack | hook이 설치·갱신·제거를 하지 않는다 | Codex의 `plugin add`는 꺼 둔 플러그인을 다시 켠다. 안 쓰려면 삭제 대신 비활성화한다 |
+
+수용 기준:
+
+6. `node scripts/pstack.mjs build <고정 커밋 checkout>` 결과가 커밋된 `plugins/pstack`과 같다 (Test workflow).
+7. weed-harness 문서가 남기지 않은 pstack skill을 부르면 `npm test`가 실패한다.
+8. hook은 `pstack-claude`를 한 번만 교체하고, 두 번째 실행에서는 아무것도 하지 않는다.

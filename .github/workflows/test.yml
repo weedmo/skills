@@ -16,6 +16,12 @@ jobs:
           node-version: 22
       - name: npm test (versions, word budgets, removed names, frontmatter, skill safety scan, unit tests)
         run: npm test
+      - name: plugins/pstack is exactly what the pinned commit builds
+        run: |
+          git clone -q --filter=blob:none "https://github.com/$(jq -r .repo pstack.lock.json).git" /tmp/pstack
+          git -C /tmp/pstack checkout -q "$(jq -r .commit pstack.lock.json)"
+          node scripts/pstack.mjs build /tmp/pstack
+          test -z "$(git status --porcelain plugins/pstack)" || { git status --short plugins/pstack; git diff plugins/pstack; exit 1; }
       - name: render the rsi-loop view fixture
         run: |
           python3 - <<'PY'

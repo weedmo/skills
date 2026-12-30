@@ -22,6 +22,16 @@
         "loop",
         "productivity"
       ]
+    },
+    {
+      "name": "pstack",
+      "source": "./plugins/pstack",
+      "description": "The pstack skills weed-harness uses, generated from michael-denyer/pstack-claude.",
+      "version": "6.2.2",
+      "author": {
+        "name": "Michael Denyer"
+      },
+      "category": "productivity"
     }
   ]
 }

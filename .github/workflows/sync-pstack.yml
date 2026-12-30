@@ -1,8 +1,9 @@
 name: Propose pstack lock bump
-# pstack is pinned to the commit in pstack.lock.json (the
-# SessionStart hook pins both Claude Code and Codex to it). Once a week this
-# opens a PR that moves the lock to upstream main, so every pstack change —
-# hooks included — is read before it reaches an install.
+# plugins/pstack holds the pstack skills this harness uses, built from the commit in
+# pstack.lock.json by scripts/pstack.mjs. Once a week this opens a PR that moves the
+# lock to upstream main and rebuilds, so every pstack change is read as a diff before
+# it reaches an install. The build fails when upstream rewords a sentence the script
+# edits or a kept skill starts to call one that is not kept; fix the script then.
 on:
   schedule:
     - cron: '23 0 * * 1' # Mondays 09:23 KST
@@ -36,14 +37,15 @@ jobs:
           VER=$(jq -r '.plugins[] | select(.name == "pstack") | .version' /tmp/pstack/.claude-plugin/marketplace.json)
           jq --arg c "$NEW" --arg v "$VER" '.commit = $c | .version = $v' pstack.lock.json > /tmp/lock.json
           mv /tmp/lock.json pstack.lock.json
+          node scripts/pstack.mjs build /tmp/pstack
           echo "version=$VER" >> "$GITHUB_OUTPUT"
           echo "changed=true" >> "$GITHUB_OUTPUT"
-      - name: npm test and the skill safety scan of the new pstack
+      - name: npm test and the skill safety scan of the kept skills
         if: steps.up.outputs.changed == 'true'
         run: |
           npm test
           # Listed in the PR for the reviewer; a describing sentence can match, so it does not block.
-          node scripts/scan-skills.mjs /tmp/pstack/plugins/pstack > /tmp/scan.txt 2>&1 || true
+          node scripts/scan-skills.mjs plugins/pstack > /tmp/scan.txt 2>&1 || true
       - name: Open or refresh the PR
         if: steps.up.outputs.changed == 'true'
         env:
@@ -57,7 +59,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
-          git add pstack.lock.json
+          git add pstack.lock.json plugins/pstack
           git commit -m "chore(pstack): pin pstack ${VER} (${NEW:0:12})"
           git push -f origin "$BRANCH"
           {
@@ -67,17 +69,14 @@ jobs:
             echo
             echo "Commits: $(git -C /tmp/pstack rev-list --count "${OLD}..${NEW}" 2>/dev/null || echo '?')"
             echo
-            echo "Hook and agent changes (read these first):"
-            echo '```'
-            git -C /tmp/pstack diff --stat "${OLD}" "${NEW}" -- plugins/pstack/hooks plugins/pstack/hooks.json plugins/pstack/agents .claude-plugin 2>/dev/null | tail -20 || true
-            echo '```'
+            echo "The diff of plugins/pstack is every change that reaches an install."
             echo
-            echo "Skill safety scan of the new pstack (informational):"
+            echo "Skill safety scan of the kept skills (informational):"
             echo '```'
             cat /tmp/scan.txt
             echo '```'
             echo
-            echo "Merging updates installs at the next Claude Code session start (hooks/auto-update.sh re-pins Claude Code and Codex). This PR was opened with GITHUB_TOKEN, so the Test workflow does not run on it; npm test ran in this job."
+            echo "Merging updates installs at the next Claude Code session start (hooks/auto-update.sh updates Claude Code and Codex). This PR was opened with GITHUB_TOKEN, so the Test workflow does not run on it; npm test ran in this job."
           } > /tmp/body.md
           if [ -n "$(gh pr list --head "$BRANCH" --state open --json number -q '.[].number')" ]; then
             gh pr edit "$BRANCH" --title "chore(pstack): pin pstack ${VER} (${NEW:0:12})" --body-file /tmp/body.md
