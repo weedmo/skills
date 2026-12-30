@@ -153,8 +153,18 @@ if command -v graft >/dev/null 2>&1; then
   fi
   ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"
   if [ -n "$ROOT" ] && [ ! -d "$ROOT/graft" ]; then
-    (cd "$ROOT" && nohup graft build . >/dev/null 2>&1 &)
-    echo "[auto-update] graft index building for $ROOT"
+    # Keep the tree clean for the loops: ignore graft/ locally, and stop graft from writing
+    # .gitignore and .ignore into the repo.
+    if ! git -C "$ROOT" check-ignore -q graft/ 2>/dev/null; then
+      exclude="$(cd "$ROOT" && realpath -m "$(git rev-parse --git-path info/exclude)")"
+      { mkdir -p "$(dirname "$exclude")" && printf '\n/graft/\n' >> "$exclude"; } 2>/dev/null
+    fi
+    if git -C "$ROOT" check-ignore -q graft/ 2>/dev/null; then
+      (cd "$ROOT" && GRAFT_NO_GITIGNORE=1 GRAFT_NO_IGNORE=1 nohup graft build . >/dev/null 2>&1 &)
+      echo "[auto-update] graft index building for $ROOT"
+    else
+      fail "graft index (graft/ is not ignored in $ROOT)"
+    fi
   fi
 fi
 

@@ -44,7 +44,7 @@ BASE = {
         hyp("H2", 2, "keep", -8.0, -20),       # same sign, < half -> miss
         hyp("H3", 3, "discard", 1.0, -10),     # wrong sign -> miss
         hyp("H4", 4, "keep", -12.0, -20),      # >= half -> hit
-        {"id": "H5", "claim": "c", "status": "crash", "obstacle": "out of time",
+        {"id": "H5", "seq": 5, "claim": "c", "status": "crash", "obstacle": "out of time",
          "turns": None, "minutes": 60.0},
         {"id": "H6", "claim": "c", "status": "pending", "expectedPct": -5},
     ],
@@ -75,6 +75,20 @@ class ValidateTest(unittest.TestCase):
         errors = " ".join(ac.validate(d))
         self.assertIn("unmet dependencies", errors)
         self.assertIn("overlaps", errors)
+        first["touches"], second["touches"] = ["./src"], ["src/a.ts"]
+        self.assertIn("overlaps", " ".join(ac.validate(d)))
+        first["touches"], second["touches"] = ["src"], ["src2/a.ts"]
+        self.assertNotIn("overlaps", " ".join(ac.validate(d)))
+
+    def test_refuted_needs_evidence_but_no_metric(self):
+        d = copy.deepcopy(BASE)
+        d["run"]["budget"]["max"] = 0
+        h = {"id": "H7", "claim": "c", "status": "refuted", "seq": 7, "obstacle": "the cache is already there"}
+        d["hypotheses"].append(h)
+        self.assertEqual(ac.validate(d), [])
+        del h["obstacle"], h["seq"]
+        self.assertIn("refuted hypothesis H7 needs an integer seq", " ".join(ac.validate(d)))
+        self.assertIn("refuted hypothesis H7 needs", " ".join(ac.validate(d)))
 
     def test_measured_needs_expected_pct_and_minutes(self):
         d = copy.deepcopy(BASE)

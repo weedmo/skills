@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -30,4 +32,20 @@ test('the CLI prints the line and exits 2 on a bad implementer', () => {
   const bad = spawnSync(process.execPath, [script, '--impl', 'grok:m', '--prompt', 'p', '--out', 'o'], { encoding: 'utf8' });
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /implementer must be/);
+});
+
+test('--check stops on a missing CLI and on a codex sandbox that cannot start', t => {
+  const bin = mkdtempSync(join(tmpdir(), 'agent-line-'));
+  t.after(() => rmSync(bin, { recursive: true, force: true }));
+  const check = agent => spawnSync(process.execPath, [script, '--impl', agent, '--check'], { encoding: 'utf8', env: { PATH: bin } });
+  const stub = (name, body) => { writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`); chmodSync(join(bin, name), 0o755); };
+  assert.match(check('codex:m').stderr, /codex is not on PATH/);
+  stub('codex', '[ "$1" = sandbox ] && { echo "no user namespaces" >&2; exit 1; }; exit 0');
+  const blocked = check('codex:m');
+  assert.equal(blocked.status, 2);
+  assert.match(blocked.stderr, /sandbox cannot start.*no user namespaces/);
+  stub('codex', 'exit 0');
+  assert.equal(check('codex:m').status, 0);
+  stub('claude', 'exit 0');
+  assert.equal(check('claude:opus').status, 0);
 });

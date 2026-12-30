@@ -12,12 +12,13 @@
              strategist: { tier: session|deep|max, escalated, consecutiveDiscards },
              terminatedReason: null | budget_exhausted | target_reached | exhausted | plateau | paused },
       hypotheses: [ { id, seq?, claim, experiment, expectedDelta, expectedPct,
-                      status: pending|running|measured|keep|discard|crash|conflict|interaction|cancelled,
+                      status: pending|running|measured|keep|discard|refuted|crash|conflict|interaction|cancelled,
                       worker: { model, effort, worktree, dispatchId },
                       touches, dependsOn, priority,
                       metric, delta, commit, startedAt, measuredAt, turns, minutes,
                       ifConfirmed, ifRefuted, note, obstacle } ] }
-  `seq` is the measurement order and only measured hypotheses carry one;
+  `seq` is the measurement order and every finished hypothesis carries one
+  (refuted and crash too, with no metric);
   `delta` is the signed percent against the best at the time of measurement.
   A prediction is a hit when `delta` has the sign of `expectedPct` and at least
   half its magnitude (reference.md § results.tsv); the page derives the rate.
@@ -48,11 +49,13 @@
   .ac-chart .pt.discard { fill: var(--muted-foreground); }
   .ac-chart .pt.crash, .ac-chart .pt.conflict, .ac-chart .pt.interaction { fill: var(--flagged); }
   .ac-chart .pt.crash { stroke: var(--flagged); fill: none; }
+  .ac-chart .pt.refuted { stroke: var(--muted-foreground); fill: none; }
   .ac-chart .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--muted-foreground); margin-top: 6px; }
   .ac-chart .legend span { display: inline-flex; align-items: center; gap: 5px; }
   .ac-chart .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
   .ac-chart .legend i.keep { background: var(--done); }
   .ac-chart .legend i.discard { background: var(--muted-foreground); }
+  .ac-chart .legend i.refuted { box-sizing: border-box; border: 1.5px solid var(--muted-foreground); }
   .ac-chart .legend i.flag { background: var(--flagged); }
   .ac-chart .legend i.line { width: 14px; height: 0; border-radius: 0; border-top: 2px solid var(--progress); }
   .ac-chart .legend i.base { width: 14px; height: 0; border-radius: 0; border-top: 1px dashed var(--muted-foreground); }
@@ -123,13 +126,13 @@ window.LoopView = (function () {
 
   var STATUS_LABEL = {
     "pending": "대기", "running": "실행 중", "measured": "측정 중", "keep": "채택",
-    "discard": "기각", "crash": "크래시", "conflict": "충돌", "interaction": "상호작용",
+    "discard": "기각", "refuted": "원인 아님", "crash": "크래시", "conflict": "충돌", "interaction": "상호작용",
     "cancelled": "취소"
   };
   // Each status maps onto a shell badge colour so the page stays one system.
   var BADGE_CLASS = {
     "pending": "pending", "running": "in-progress", "measured": "in-progress", "keep": "done",
-    "discard": "skipped", "crash": "flagged", "conflict": "escalated", "interaction": "escalated",
+    "discard": "skipped", "refuted": "skipped", "crash": "flagged", "conflict": "escalated", "interaction": "escalated",
     "cancelled": "skipped"
   };
   var TERMINATED_LABEL = {
@@ -433,9 +436,9 @@ window.LoopView = (function () {
         (isNum(p.h.metric) ? " · " + fmtNum(p.h.metric) : " · 측정값 없음") +
         (isNum(p.h.delta) ? " (" + fmtPct(p.h.delta) + ")" : "");
       var node;
-      if (st === "crash") {
-        // A crash has no value: an open marker on the best line marks where it sat in the order.
-        node = svgEl("circle", { "class": "pt crash", cx: sx(p.x), cy: sy(p.y), r: 4.5 });
+      if (st === "crash" || st === "refuted") {
+        // Neither has a value: an open marker on the best line marks where it sat in the order.
+        node = svgEl("circle", { "class": "pt " + st, cx: sx(p.x), cy: sy(p.y), r: 4.5 });
       } else {
         node = svgEl("circle", { "class": "pt " + st, cx: sx(p.x), cy: sy(p.y), r: 4.5 });
       }
@@ -445,7 +448,7 @@ window.LoopView = (function () {
     wrap.appendChild(svg);
 
     var legend = el("div", "legend");
-    [["keep", "채택"], ["discard", "기각"], ["flag", "크래시 · 충돌 · 상호작용"], ["line", "최고 추이"], ["base", "기준"]]
+    [["keep", "채택"], ["discard", "기각"], ["refuted", "원인 아님"], ["flag", "크래시 · 충돌 · 상호작용"], ["line", "최고 추이"], ["base", "기준"]]
       .concat(isNum(metric.target) ? [["target", "목표"]] : [])
       .forEach(function (pair) {
         var s = el("span");
@@ -485,7 +488,7 @@ window.LoopView = (function () {
       if (h.dependsOn && h.dependsOn.length) node.appendChild(el("p", "nnote", "선행 " + h.dependsOn.join(", ")));
     } else {
       if (isNum(h.metric)) node.appendChild(el("div", "nagent", fmtNum(h.metric) + " " + (metric.name || "")));
-      if (st === "crash" && (h.obstacle || h.note)) node.appendChild(el("p", "nwhy", h.obstacle || h.note));
+      if ((st === "crash" || st === "refuted") && (h.obstacle || h.note)) node.appendChild(el("p", "nwhy", h.obstacle || h.note));
       else if (h.note) node.appendChild(el("p", "nnote", h.note));
     }
     ctx.clickable(node, "클릭하면 이 가설의 상세를 봅니다", function () { openHyp(h, ctx); });
@@ -538,7 +541,7 @@ window.LoopView = (function () {
     var ms = measured();
     var stats = el("div", "stats");
     stats.appendChild(ctx.stat("실험", String(budget.done || ms.length),
-      count("keep") + " 채택 · " + count("discard") + " 기각 · " + (count("conflict") + count("interaction")) +
+      count("keep") + " 채택 · " + count("discard") + " 기각 · " + count("refuted") + " 원인 아님 · " + (count("conflict") + count("interaction")) +
       " 충돌·상호작용 · " + count("crash") + " 크래시"));
     stats.appendChild(hitTile(ctx));
     stats.appendChild(ctx.stat("종료 사유", TERMINATED_LABEL[run.terminatedReason] || run.terminatedReason || "—",
@@ -558,7 +561,7 @@ window.LoopView = (function () {
       kept.forEach(function (h) {
         var li = el("li");
         li.appendChild(el("span", "hid", h.id));
-        li.appendChild(document.createTextNode((h.claim || "") + " ("));
+        li.appendChild(document.createTextNode((h.experiment || h.claim || "") + " ("));
         li.appendChild(deltaSpan(h.delta));
         li.appendChild(document.createTextNode(")"));
         ctx.clickable(li, "클릭하면 이 가설의 상세를 봅니다", function () { openHyp(h, ctx); });
@@ -609,7 +612,7 @@ window.LoopView = (function () {
         var stc = el("td");
         stc.appendChild(statusBadge(h.status));
         tr.appendChild(stc);
-        tr.appendChild(el("td", "lnote", h.status === "crash" ? (h.obstacle || h.note || "") : (h.note || "")));
+        tr.appendChild(el("td", "lnote", h.status === "crash" || h.status === "refuted" ? (h.obstacle || h.note || "") : (h.note || "")));
         ctx.clickable(tr, "클릭하면 이 가설의 상세를 봅니다", function () { openHyp(h, ctx); });
         tbody.appendChild(tr);
       });

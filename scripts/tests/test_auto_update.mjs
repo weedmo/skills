@@ -78,3 +78,50 @@ test('a single-quoted plugin table counts as installed', t => {
 test('CODEX_HOME selects the installation that is checked', t => {
   assert.deepEqual(run(t, {installed: '1.0.0', released: '1.0.1', codexDir: 'other'}).calls, [UPGRADE, ADD]);
 });
+
+test('the graft build leaves the working tree clean', t => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-update-graft-'));
+  t.after(() => fs.rmSync(home, {recursive: true, force: true}));
+  const bin = path.join(home, 'bin'), repo = path.join(home, 'repo');
+  for (const dir of [bin, repo]) fs.mkdirSync(dir);
+  for (const name of ['claude', 'npm', 'npx', 'codex']) fs.writeFileSync(path.join(bin, name), '#!/bin/sh\nexit 0\n', {mode: 0o755});
+  // Like graft: writes both files unless told not to.
+  fs.writeFileSync(path.join(bin, 'graft'), `#!/bin/sh
+[ "$1" = build ] || exit 0
+mkdir graft; echo x > graft/card.md
+[ -n "$GRAFT_NO_GITIGNORE" ] || echo /graft/ >> .gitignore
+[ -n "$GRAFT_NO_IGNORE" ] || echo '!graft/' >> .ignore
+touch "${home}/built"
+`, {mode: 0o755});
+  const env = {HOME: home, PATH: `${bin}:${process.env.PATH}`};
+  const git = (...args) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {cwd: repo, env, encoding: 'utf8'}).stdout;
+  const start = () => {
+    fs.rmSync(path.join(home, 'built'), {force: true});
+    fs.rmSync(path.join(repo, 'graft'), {recursive: true, force: true});
+    spawnSync('bash', [HOOK], {cwd: repo, env});
+    for (let i = 0; i < 100 && !fs.existsSync(path.join(home, 'built')); i++) spawnSync('sleep', ['0.05']);
+    assert.ok(fs.existsSync(path.join(home, 'built')), 'graft build ran');
+  };
+  git('init', '-q');
+  git('commit', '-q', '--allow-empty', '-m', 'base');
+  start();
+  assert.equal(git('status', '--short'), '');
+  start();
+  const exclude = fs.readFileSync(path.join(repo, '.git/info/exclude'), 'utf8').split('\n');
+  assert.equal(exclude.filter(l => l === '/graft/').length, 1);
+  // A repository's own ignore files stay as they are, the old `graft/` line included.
+  fs.writeFileSync(path.join(repo, '.ignore'), 'dist/\n');
+  fs.writeFileSync(path.join(repo, '.gitignore'), 'graft/\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'own ignore files');
+  start();
+  assert.equal(git('status', '--short'), '');
+  // graft/ cannot be ignored: one line, no build.
+  fs.rmSync(path.join(home, 'built'));
+  fs.rmSync(path.join(repo, 'graft'), {recursive: true});
+  fs.writeFileSync(path.join(repo, '.gitignore'), '!/graft/\n');
+  const refused = spawnSync('bash', [HOOK], {cwd: repo, env, encoding: 'utf8'});
+  assert.equal(refused.status, 0);
+  assert.match(refused.stdout, /✗ graft index/);
+  assert.ok(!fs.existsSync(path.join(repo, 'graft')));
+});

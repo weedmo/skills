@@ -6,8 +6,8 @@ Five skills for working with AI coding agents in Claude Code and Codex.
 |---|---|
 | `design` | Plans on its own, writes a spec, and asks you once to confirm. Text by default; `--html` draws it. |
 | `teach-me` | Explains something as one page with diagrams that build up step by step. |
-| `pair-loop` | A model you name builds; this session reviews against a goal, up to 10 rounds. |
-| `rsi-loop` | Runs measured experiments on any number a command prints and keeps what helps. |
+| `pair-loop` | A model you name builds from a problem and a goal; this session runs the result for real and reviews it, up to 10 rounds. |
+| `rsi-loop` | Takes a goal or a problem, measures it, hands out one problem per round to solve, and keeps what the number confirms. |
 | `fix-anything` | Reproduces a bug, proves the cause, fixes it, and makes it impossible to repeat. |
 | `zoom-out` | Steps back from a whole project, finds what you actually want, and proposes a much simpler version with proof. Runs only when called. |
 
@@ -19,7 +19,7 @@ Use `design` → `pair-loop` for builds. For measured work, start directly with 
 /rsi-loop "Reduce bundle size" 15 --parallel 3
 ```
 
-The session recommends a count upfront and defaults to 10 hypotheses. It delegates each change and its verification to separate agents. Independent tests can overlap (default 2, maximum 4). Each result informs the next hypothesis, even outside the initial plan. Direct goals keep changes locally. Use `rsi-loop status` or `rsi-loop resume` for the current run.
+The session recommends a count upfront and defaults to 10 hypotheses. Each round it hands one problem and its goal to an agent that chooses the solution, and has a separate agent verify it. Independent tests can overlap (default 2, maximum 4). Each result informs the next hypothesis, even outside the initial plan. Direct goals keep changes locally. Use `rsi-loop status` or `rsi-loop resume` for the current run.
 
 ## Install
 
