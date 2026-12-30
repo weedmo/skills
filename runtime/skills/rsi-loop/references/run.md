@@ -23,7 +23,7 @@ Write `state.json` (`<board>/reference.md` § state.json: branch, base_branch, b
 
 ### 3C: Form one hypothesis in the current session
 
-Check 3F before proposing anything, including at baseline. Inspect the current best code, goal gap, logs, lessons and prior predictions. Identify the most informative remaining uncertainty. Write one new `$HYP_DIR/H{id}.json` (§ Hypothesis) with a falsifiable claim, predicted effect, scoped change, and possible responses to either outcome. Record supporting evidence and why this differs from previous attempts. Never delegate hypothesis generation or lock in future rounds.
+Check 3F before proposing anything, including at baseline. Inspect the current best code, goal gap, logs, lessons and prior predictions. Identify the most informative remaining uncertainty. Write one new `$HYP_DIR/H{id}.json` (§ Hypothesis) with the problem and its evidence, a falsifiable claim about its cause, the goal, predicted effect, the area that may change, and possible responses to either outcome. Leave the solution to the experimenter. Record supporting evidence and why this differs from previous attempts. Never delegate hypothesis generation or lock in future rounds.
 
 ### 3D: Schedule independent hypotheses
 
@@ -36,12 +36,12 @@ Process the first completion immediately. Advance each ID through implementation
 #### 3D-1: Dispatch one hypothesis
 
 1. Worktree: `git worktree add "$WORKTREE_DIR/H{id}" -b "rsi-loop/H{id}" "$best_commit"`. Run `worktree_setup` inside it if set (note the duration on the first run; if it dominates, say so in the final summary). Record `dispatched_at`.
-2. Spawn the experimenter (3H) **in the background** with the **experimenter prompt** (`<board>/reference.md` § Experimenter prompt, verbatim, with `experiment_minutes`): edit only `touches`, never `forbidden_zones`, respect `immutable_constraints`; smallest change; local guard before commit; commit `experiment(H{id}): {short}`; write `.rsi-loop/hypotheses/H{id}.result.json` (`status: implemented | crash`, `commit`, `summary`, `observations`, `obstacle`) in the main checkout; never run the metric, merge, touch other worktrees, or install hooks. The completion notification is verified by reading the result file and the branch; it is a signal, not evidence.
+2. Spawn the experimenter (3H) **in the background** with the **experimenter prompt** (`<board>/reference.md` § Experimenter prompt, verbatim, with `experiment_minutes`): edit only `touches`, never `forbidden_zones`, respect `immutable_constraints`; choose the solution, smallest change that reaches the goal; local guard before commit; commit `experiment(H{id}): {short}`; write `.rsi-loop/hypotheses/H{id}.result.json` (`status: implemented | refuted | crash`, `commit`, `approach`, `summary`, `observations`, `obstacle`) in the main checkout; never run the metric, merge, touch other worktrees, or install hooks. The completion notification is verified by reading the result file and the branch; it is a signal, not evidence.
 3. Update the reserved entry in `state.running` with the worker ID.
 
 #### 3D-2: Independent testing
 
-1. For `crash`, skip measurement.
+1. For `crash`, skip measurement. For `refuted`, check the cited evidence in the code yourself: if it holds, skip measurement and add one to `consecutive_discards`; if not, record `crash`.
 2. Verify the reported commit matches the clean experiment branch and its diff respects scope and preserves evaluation. Reject invalid submissions as crash.
 3. Dispatch a separate tester (§ Tester prompt) on that revision. Await the guard and metric logs. A failed guard, command error or non-finite last line means crash. If configured, screen after the guard and discard with the screen value when worse than the dispatch baseline by more than the noise band. Otherwise require the full metric.
 4. Check the returned revision, exit codes and raw values. Never use the implementer's own checks as the verdict. Only a valid full measurement enters 3D-3.
@@ -59,7 +59,7 @@ else:                                                     # inside $WORKTREE_DIR
         have the tester rerun guard and full metric on the staged squash
         if guard fails or merged is not finite: git reset --hard; pause the run (3G)
         if better_by(merged, best_metric) > noise_band:
-            git commit -m "keep(H{id}): {claim, one line}" -m "{measurement body}"
+            git commit -m "keep(H{id}): {approach, one line}" -m "{measurement body}"
             status = keep; best_metric = merged; best_commit = HEAD; consecutive_discards = 0
         else:
             git reset --hard; status = interaction        # kept changes cancelled each other
@@ -71,7 +71,7 @@ For every terminal result, including skipped measurements, append `results.tsv` 
 
 #### 3D-4: Reflect before choosing again
 
-In the same session, compare prediction to actual effect, reconcile experimenter observations with independent test evidence, and update the lesson (§ Reflection). Distinguish failed execution from a refuted claim. Explain what changed in your understanding and which assumption to test next. Report progress toward the goal. Check 3F, then 3E and return to the scheduler. Reconsider even prewritten follow-ups. Pursue new mechanisms outside the initial design when evidence warrants, keeping the goal, evaluation and boundaries fixed.
+In the same session, compare prediction to actual effect, reconcile experimenter observations with independent test evidence, and update the lesson (§ Reflection). Distinguish failed execution, an approach that fell short, and a refuted claim. When the evidence still supports the problem, a later round may hand it over again with what was tried and measured. Explain what changed in your understanding and which assumption to test next. Report progress toward the goal. Check 3F, then 3E and return to the scheduler. Reconsider even prewritten follow-ups. Pursue new mechanisms outside the initial design when evidence warrants, keeping the goal, evaluation and boundaries fixed.
 
 ### 3E: Plateau
 

@@ -1,12 +1,12 @@
 ---
 name: rsi-loop
-description: "Improve a measurable goal through adaptive experiments. The current session forms a new hypothesis after each result, delegates implementation and independent testing to separate agents, and keeps verified gains. Recommends a budget at startup, default 10 rounds."
-argument-hint: '"<goal>" [N] [--parallel N] | init [N] [--spec <path>] | run [--parallel N] [--pr <base> | --no-pr] | status | resume'
+description: "Give it a goal or a problem in plain words; it fixes a measurement and closes the gap through adaptive experiments. The current session finds the next problem to solve after each result, hands it with a goal to an agent that chooses the solution, has another agent test it independently, and keeps verified gains. Recommends a budget at startup, default 10 rounds."
+argument-hint: '"<goal or problem>" [N] [--parallel N] | init [N] [--spec <path>] | run [--parallel N] [--pr <base> | --no-pr] | status | resume'
 ---
 
 # RSI-loop
 
-The session owns the goal, hypotheses, decisions and memory. A round tests one hypothesis against a fixed metric and correctness guard. A design spec can seed the search. Its proposed experiments never limit the search space within the agreed scope.
+The session owns the goal, hypotheses, decisions and memory. A round tests one hypothesis, a problem and its suspected cause, against a fixed metric and correctness guard. The experimenter gets the problem and the goal and decides how to solve it. A design spec can seed the search. Its proposed experiments never limit the search space within the agreed scope.
 
 Use `$loop-report` for the live board. `<board>` means `<loop-report's dir>/views/rsi-loop`. Read the relevant sections of its `reference.md` for templates and prompts.
 
@@ -18,7 +18,7 @@ Use `$loop-report` for the live board. `<board>` means `<loop-report's dir>/view
 
 Accept `--parallel N` on direct goals and run (1–4, default 2). Each independent hypothesis costs one round even when run concurrently.
 
-- A free-text goal → follow [references/init.md](references/init.md), then [references/run.md](references/run.md) automatically. Example: `/rsi-loop "Reduce p95 below 120 ms" 15`. Only parse a trailing count after a quoted goal, preserving numbers inside goals.
+- A free-text goal or problem → follow [references/init.md](references/init.md), then [references/run.md](references/run.md) automatically. Example: `/rsi-loop "Reduce p95 below 120 ms" 15`. Only parse a trailing count after a quoted goal, preserving numbers inside goals.
 - No args or `init [N] [--spec <path>]` → [references/init.md](references/init.md) only. Require a confirmed spec when supplied.
 - `run` → Step 3: read [references/run.md](references/run.md) and follow it. `--pr <base>` / `--no-pr` override program.md for this run only.
 - `status` → Step 4 below. `resume` → Step 5 in [references/run.md](references/run.md).

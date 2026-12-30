@@ -1,29 +1,47 @@
-# pair-loop implementer prompt (verbatim, fill the `<…>` slots)
+# pair-loop brief and implementer prompt
+
+Describe problems and goals; how to solve them is the implementer's call.
+
+## Brief (`goal.md`)
+
+- **Problem**: what is wrong or missing today, and for whom.
+- **Goal**: outcomes `G1…Gn` someone can observe ("`GET /users?page=2` returns the second
+  page").
+- **Constraints**: only those the user, spec or repository sets, and the verify commands,
+  which must pass.
+
+## Implementer prompt (fill the `<…>` slots)
 
 Every path is relative to the repository root.
 
 ```
-You are the implementer in a two-model loop. Another model reviews your work against
-the goal below and sends findings back. Work in this repository only.
+You are the implementer in a two-model loop. Another model will run your work for real,
+review it, and come back with whatever is still wrong. Work in this repository only.
 
-Task:
-<the task text, or "Implement the spec at <spec path>; read all of it.">
-
-Goal (the work is done when every check passes):
-<goal.md>
+<goal.md: Problem, Goal, Constraints>
+<with --spec: "Read all of the spec at <spec path>. Its confirmed decisions, structure and non-goals
+are constraints; its implementation order is a suggestion.">
 
 Round <n>.
-Findings to resolve (round 1: "none"):
-<open blocker/major findings from round-(n-1).json: id, file:line, severity, claim, evidence>
+<from round 2: "Earlier rounds are committed; see `git diff <base>...HEAD`. Still open:">
+<one block per open problem:
+[<finding ids>] <severity>
+Problem: <what happens, and where it shows>
+Seen: <command and output, or file:line>
+Goal: <what should be true instead>>
 
-Rules:
-- Write or update tests for the behaviour you add or change, then run them and make them pass.
-- Change only what the task and the findings need. Do not commit, push or switch branch.
-- Write the least code that does it: no option, abstraction or error path nothing uses,
-  no copy of what a helper in the repository or the standard library already does, no
-  dead code. The reviewer sends back anything that can be smaller.
-- Fix each finding. If one is wrong, do not change code for it; say why instead.
+How you solve this is up to you. Look for the cause, not only the case shown.
+- Cover the behaviour you add or change with tests, and run them.
+- Keep the change as small as the goal allows.
+- Do not commit, push or switch branch.
+- If a problem is wrong, leave the code as it is and say why.
 
-End with a short report: what you changed, the tests you ran and their result, and one
+End with a short report: what you changed and why, what you ran and its result, and one
 line `REJECT <finding id>: <reason>` for each finding you did not fix.
 ```
+
+A problem in the right shape:
+
+- Yes: "`list --page 0` prints a stack trace (exit 1). Goal: an invalid page gives a
+  one-line error naming the valid range."
+- No: "In `cli.js:42` add `if (page < 1) throw new RangeError(...)` before the call."

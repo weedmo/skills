@@ -37,6 +37,7 @@ guard is tests only → "Add typecheck or lint to the guard?"; metric command ru
 spec: {confirmed spec path|null}
 
 ## Target
+- **problem**: {what is wrong today, with evidence}
 - **goal**: {user goal}
 - **files**: {target_files}
 - **read_only_context**: {reference-only files}
@@ -109,20 +110,25 @@ spec: {confirmed spec path|null}
 ```json
 {
   "id": "H007",
-  "claim": "Per-request JSON schema compilation dominates p95; caching the compiled validator removes it.",
-  "experiment": "Memoize compileSchema() by schema identity in src/validate.ts; public API unchanged.",
+  "problem": "Validation takes 41% of request time in logs/profile-base.txt, even for repeated schemas.",
+  "claim": "Per-request JSON schema compilation dominates p95.",
+  "goal": "A schema already seen costs no compilation; responses unchanged.",
   "expected_delta": "-15% to -25% p95_latency_ms",
   "expected_pct": -20,
   "touches": ["src/validate.ts"],
   "depends_on": [],
-  "if_confirmed": ["Apply the same memoization to the response serializer (src/serialize.ts)", "Add an LRU bound once hit ratio is known"],
+  "if_confirmed": ["Check whether the response serializer (src/serialize.ts) has the same problem", "Look at memory growth with many schemas"],
   "if_refuted": ["Schema compile is off the hot path; profile the handler (new hypothesis) before more caching"],
   "priority": 2,
   "status": "pending"
 }
 ```
 
-`status` moves `pending → running → measured → keep | discard | crash | conflict | interaction | cancelled`.
+`problem` and `goal` say what is wrong and what should be true, never which edit to make.
+`touches` is the area (files or directories) the solution may use.
+
+`status` moves `pending → running → measured → keep | discard | refuted | crash | conflict | interaction | cancelled`.
+`refuted` means the code disproved the claim before anything was measured.
 `expected_pct` is the one signed percent the session bets on (same sign convention as the
 measured `delta`); `expected_delta` stays the readable range. The pair is what the prediction
 score in § results.tsv compares against.
@@ -137,15 +143,18 @@ score in § results.tsv compares against.
 
 ## Experimenter prompt (3D-1)
 
-> Implement exactly hypothesis `{id}` in the worktree `{path}` (branch `rsi-loop/H{id}`).
-> Hypothesis: {claim}. Experiment: {experiment}. Expected: {expected_delta}. You may edit only
-> {touches}; never touch {forbidden_zones}; respect {immutable_constraints}. Steps: (1) read the
-> relevant code, (2) make the smallest change that tests the hypothesis, (3) run the guard
+> Solve one problem, `{id}`, in the worktree `{path}` (branch `rsi-loop/H{id}`).
+> Problem: {problem} Suspected cause: {claim} Goal: {goal} Expected: {expected_delta}.
+> Tried before: {approaches and results for this problem | none}. How you solve it is up to you. You may edit only {touches}; never touch {forbidden_zones}; respect
+> {immutable_constraints}. Steps: (1) read the relevant code, (2) make the smallest change that
+> reaches the goal through the suspected cause; if the code shows the cause is wrong, write
+> `refuted` with that evidence; if the solution lies outside your files, write `crash`, (3) run the guard
 > `{guard_command}` — on failure fix and retry at most twice, (4) `git add -- {touches} && git commit -m
 > "experiment(H{id}): {short}"`, (5) write `.rsi-loop/hypotheses/H{id}.result.json` in the main
-> checkout with `{ "status": "implemented" | "crash", "commit": "<sha>",
-> "summary": "<what changed>", "observations": "<anything the session should know>",
-> "obstacle": "<only for crash>" }`. Do **not** run the metric command; the
+> checkout with `{ "status": "implemented" | "refuted" | "crash", "commit": "<sha>",
+> "approach": "<how you solved it, one line>", "summary": "<what changed>",
+> "observations": "<anything the session should know>",
+> "obstacle": "<only for refuted or crash: the evidence>" }`. Do **not** run the metric command; the
 > independent tester measures. Do not merge, do not touch other worktrees, do not install hooks. You
 > have {experiment_minutes} minutes from now; if the change cannot pass the guard by then, write
 > the result file with `crash` and obstacle `out of time` instead of continuing.
@@ -163,13 +172,13 @@ claim    per-request schema compilation dominates p95
 board    https://claude.ai/code/artifact/… (or the page path)
 ```
 
-The subject is `keep(H{id}): ` + the claim's action in one line; the body is the measurement
+The subject is `keep(H{id}): ` + the approach in one line; the body is the measurement
 the experimenter's commit could not know. `metric` is best-before → measured-after on the
 squashed tree (the re-measure, not the worktree number).
 
 ## results.tsv (3D-3)
 
-Tab-separated, append-only, one row per measured or crashed experiment; header written at init:
+Tab-separated, append-only, one row per measured, refuted or crashed experiment; header written at init:
 
 ```
 seq	hypothesis	commit	metric	delta	expected_pct	prediction	turns	minutes	status	note
@@ -178,15 +187,15 @@ seq	hypothesis	commit	metric	delta	expected_pct	prediction	turns	minutes	status	
 - `delta` — signed percent against the dispatch baseline; `expected_pct` copied from the
   hypothesis.
 - `prediction` — `hit` when `delta` has the sign of `expected_pct` and at least half its
-  magnitude, `miss` otherwise; `-` for `crash` or a hypothesis without `expected_pct`.
+  magnitude, `miss` otherwise; `-` for `crash`, `refuted` or a hypothesis without `expected_pct`.
 - `turns` — the experimenter's tool-call count when the platform's completion report carries
   one, else `-`. Never estimated.
 - `minutes` — `dispatched_at` to the result file, one decimal (measurement excluded).
 
 ## Reflection (3D-4)
 
-Record the ID, dispatch baseline, predicted and observed delta, guard outcome, log path,
-decision against current best, implementation observations, revised assumption and next
+Record the ID, approach taken, dispatch baseline, predicted and observed delta, guard
+outcome, log path, decision against current best, implementation observations, revised assumption and next
 direction in the lesson. Use null for missing measurements. Cite the relevant lesson IDs
 in subsequent hypotheses and explain any departure from the initial design.
 
@@ -215,9 +224,10 @@ The common keys follow loop-report's contract (`title`, `slug: "rsi-loop"`, `gen
 ]
 ```
 
+- `experiment` is the hypothesis's `goal` until the result file exists, then its `approach`.
 - `hypotheses` mirrors `hypotheses/*.json` + `results.tsv`: every hypothesis the run has seen,
-  with `status` as in 3C (`pending … cancelled`), `seq` = measurement order (measured ones
-  only), `metric` the measured value, `delta` the signed percent against the dispatch baseline,
+  with `status` as in 3C (`pending … cancelled`), `seq` = its row in
+  results.tsv (every finished one, `refuted` and `crash` included), `metric` the measured value, `delta` the signed percent against the dispatch baseline,
   `worker` the model the role ran on (plus worktree). Claims, notes, and obstacles are translated into one plain Korean line each;
   the session's English JSON is not pasted through.
 - `run.pr` is `{ base, url }` — `base` the resolved `pr_base` (`"none"` when the PR is off),
@@ -241,7 +251,7 @@ The common keys follow loop-report's contract (`title`, `slug: "rsi-loop"`, `gen
 
 - Branch: rsi-loop/{slug} @ {best_commit} (in .rsi-loop/worktrees/best; your checkout is unchanged) | removed — nothing kept
 - Baseline: {baseline} → Best: {best_metric} ({improvement}%), noise band ±{noise_band}
-- Experiments: {done} ({kept} keep, {discarded} discard, {crashed} crash, {conflict} conflict, {interaction} interaction)
+- Experiments: {done} ({kept} keep, {discarded} discard, {refuted} refuted, {crashed} crash, {conflict} conflict, {interaction} interaction)
 - Wall clock: {elapsed}; {experiments/hour}; measurement time share {pct}%; median experiment {minutes} min / {turns} turns of {experiment_minutes}
 - Predictions: {hit}/{judged} hit ({pct}%); median |delta − expected_pct| {pp} pp
 - Strategist: session{, escalated at experiment N}
@@ -249,7 +259,7 @@ The common keys follow loop-report's contract (`title`, `slug: "rsi-loop"`, `gen
 - PR: {url} → {pr_base} | none — nothing kept | skipped (--no-pr) | not opened — {reason}, then `git push -u origin {branch}` + `gh pr create --base {pr_base} --head {branch}`
 
 ### Kept changes (in commit order)
-1. H{id} — {claim} ({delta}%)
+1. H{id} — {approach} ({delta}%); cause: {claim}
 ...
 
 ### Refuted hypotheses worth remembering
@@ -263,7 +273,7 @@ The common keys follow loop-report's contract (`title`, `slug: "rsi-loop"`, `gen
 
 **Branch**: rsi-loop/{slug} @ {best_commit} (in .rsi-loop/worktrees/best; removed after a run with nothing kept) → PR base {pr_base|none}
 **Best**: {metric_name} {best_metric} (baseline {baseline}, {improvement}%, noise ±{noise_band})
-**Experiments**: {done}/{max} — {kept} keep · {discarded} discard · {crashed} crash · {conflict} conflict · {interaction} interaction
+**Experiments**: {done}/{max} — {kept} keep · {discarded} discard · {refuted} refuted · {crashed} crash · {conflict} conflict · {interaction} interaction
 **Kept commits**: {kept} on the branch{ · PR {pr_url}}
 **Running** ({n}/{parallel}): H012 (4/60 min) · H015 (1/60 min)
 **Latest lesson**: {evidence and next direction}

@@ -10,7 +10,7 @@ Scan the repo before asking anything: language and build system, test command, e
 
 ### 2B: Establish the goal and evaluation
 
-Use the supplied goal, repository evidence and any confirmed spec (metric block and constraints) to fill `<board>/reference.md` § Interview fields. Ask only for missing decisions, one at a time. Translate the goal into a fixed metric command, direction, guard and numeric target where specified. For open-ended improvement leave the target null. Preserve scope, forbidden zones and immutable constraints. Direct goals default to local work (`pr_base: none`). Never overwrite an interrupted run. Archive completed run records before reinitializing.
+Use the supplied goal or problem, repository evidence and any confirmed spec (metric block and constraints) to fill `<board>/reference.md` § Interview fields. Ask only for missing decisions, one at a time. State the problem (what is wrong today, with evidence from the repository) and the goal (what should be true instead), then translate the goal into a fixed metric command, direction, guard and numeric target where specified. When no command prints the number, propose a small script in `.rsi-loop/`, called by absolute path and fixed before the baseline. If no number can stand for the goal, say so and point to `$pair-loop`. For open-ended improvement leave the target null. Preserve scope, forbidden zones and immutable constraints. Direct goals default to local work (`pr_base: none`). Never overwrite an interrupted run. Archive completed run records before reinitializing.
 
 ### 2C: Recommend a budget before starting
 

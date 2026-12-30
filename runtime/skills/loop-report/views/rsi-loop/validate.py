@@ -5,11 +5,12 @@ The common keys (title, progress, outcome files) are checked by render.py;
 this covers what only the experiment board knows about.
 """
 import json
+import posixpath
 
 DIRECTIONS = {"lower", "higher"}
 TIERS = {"session", "deep", "max"}
 STATUSES = {"pending", "running", "measured", "keep", "discard", "crash",
-            "conflict", "interaction", "cancelled"}
+            "conflict", "interaction", "cancelled", "refuted"}
 TERMINATED = {"budget_exhausted", "target_reached", "exhausted", "plateau", "paused"}
 # These statuses come out of the independent verification, so the number
 # and the order it was measured in must both be there.
@@ -18,6 +19,12 @@ MEASURED = {"keep", "discard", "conflict", "interaction"}
 
 def _num(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _overlap(a, b):
+    """Same path, or one is a directory holding the other."""
+    a, b = posixpath.normpath(a), posixpath.normpath(b)
+    return "." in (a, b) or a == b or a.startswith(b + "/") or b.startswith(a + "/")
 
 
 def _snake_case_keys(obj, where, errors):
@@ -110,8 +117,10 @@ def validate(d):
                 errors.append("%s hypothesis %s needs expectedPct (the session’s signed bet, for the hit rate)" % (st, hid))
             if not _num(m):
                 errors.append("%s hypothesis %s needs minutes (dispatch to result file)" % (st, hid))
-        if st == "crash" and not (h.get("obstacle") or h.get("note")):
-            errors.append("crash hypothesis %s needs obstacle or note (what broke)" % hid)
+        if st in {"crash", "refuted"} and not (h.get("obstacle") or h.get("note")):
+            errors.append("%s hypothesis %s needs obstacle or note (what broke or disproved it)" % (st, hid))
+        if st in {"crash", "refuted"} and type(h.get("seq")) is not int:
+            errors.append("%s hypothesis %s needs an integer seq (its row in results.tsv)" % (st, hid))
     done, limit, parallel = (budget.get(k) for k in ("done", "max", "parallel"))
     if type(limit) is not int or limit < 0:
         errors.append("run.budget.max must be a non-negative integer")
@@ -129,7 +138,7 @@ def validate(d):
                 if not kept.issuperset(values):
                     errors.append("%s has unmet dependencies" % h.get("id"))
             else:
-                if occupied.intersection(values):
+                if any(_overlap(a, b) for a in occupied for b in values):
                     errors.append("%s overlaps another active hypothesis" % h.get("id"))
                 occupied.update(values)
     return errors

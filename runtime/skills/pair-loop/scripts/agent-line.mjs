@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // pair-loop: turn the user-named implementer (`<cli>:<model>[@<effort>]`) into the shell
 // line that runs it non-interactively with edit rights in the current repository.
+import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 export const CLIS = ['claude', 'codex'];
@@ -23,7 +24,20 @@ export function implLine({ agent, prompt, out }) {
   return { ...a, command };
 }
 
+// Stops a run before round 1 when the CLI is missing or its sandbox cannot start here
+// (codex then exits 0 having edited nothing).
+export function checkAgent(agent) {
+  const a = parseAgent(agent);
+  if (spawnSync(a.cli, ['--version']).status !== 0) throw new Error(`${a.cli} is not on PATH or does not run`);
+  if (a.cli === 'codex') {
+    const r = spawnSync('codex', ['sandbox', '--', 'true'], { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`the codex sandbox cannot start on this machine, so codex could not edit or run anything: ${r.stderr.trim()}`);
+  }
+  return a;
+}
+
 const USAGE = `usage: agent-line.mjs --impl <cli>:<model>[@<effort>] --prompt <file> --out <file>
+       agent-line.mjs --impl <cli>:<model>[@<effort>] --check   the CLI runs on this machine
 cli: ${CLIS.join(' | ')}   e.g. codex:gpt-6.2-sol@high, claude:opus`;
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
@@ -31,7 +45,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
   if (!args.length || args.includes('--help')) { console.log(USAGE); process.exit(args.length ? 0 : 2); }
   try {
-    console.log(JSON.stringify(implLine({ agent: opt('--impl'), prompt: opt('--prompt'), out: opt('--out') })));
+    if (args.includes('--check')) console.log(JSON.stringify(checkAgent(opt('--impl'))));
+    else console.log(JSON.stringify(implLine({ agent: opt('--impl'), prompt: opt('--prompt'), out: opt('--out') })));
   } catch (e) {
     console.error(`agent-line: ${e.message}`);
     process.exit(2);
