@@ -2,7 +2,8 @@
 # SessionStart hook: keep this PC on the released weed-harness and its tools.
 #  1. Codex: update the weed-plugins marketplace (a git one through codex, a local clone
 #     by fast-forward) and re-add the plugin when it changed (Claude Code updates its own).
-#  2. pstack (claude / codex): keep it on the commit pinned in pstack.lock.json.
+#  2. pstack (claude / codex): install the kept skills from weed-plugins at the released
+#     version, and remove the full pstack-claude plugin they replace.
 #  3. graft: CLI present and upgraded once a day, MCP registered, repo index built.
 #  4. this hook's ~/.claude/hooks copy: refreshed from the marketplace clone.
 # Never breaks session startup: every failure prints one line and the hook exits 0.
@@ -61,36 +62,51 @@ PY
   fi
 fi
 
-# --- 2. pstack pinned to pstack.lock.json ---
-plock="$MP/pstack.lock.json"
-if [ -f "$plock" ] && [ -n "$PY" ]; then
-  read -r prepo psha <<<"$("$PY" -c "import json,sys;d=json.load(open(sys.argv[1]));print(d['repo'],d['commit'])" "$plock" 2>/dev/null)"
-  ccfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
-  if [ -n "$psha" ] && command -v claude >/dev/null 2>&1; then
-    cur="$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1])).get('pstack-claude',{}).get('source',{}).get('ref',''))" "$ccfg/plugins/known_marketplaces.json" 2>/dev/null)"
-    marker="$HOME/.agents/.pstack-claude-repin"
-    if [ "$cur" != "$psha" ] || [ -f "$marker" ]; then
-      : > "$marker"
-      timeout 60 claude plugin marketplace remove pstack-claude >/dev/null 2>&1
-      { timeout 120 claude plugin marketplace add "$prepo@$psha" && timeout 120 claude plugin install pstack@pstack-claude; } >/dev/null 2>&1 && rm -f "$marker" && \
-        echo "[auto-update] pstack pinned to ${psha:0:12} (claude)" || fail "pstack pin (claude); retried next session"
-    fi
+# --- 2. pstack from weed-plugins ---
+# plugins/pstack holds only the skills weed-harness uses. It is installed first and the
+# full pstack-claude plugin removed after, so a failure leaves a working pstack behind.
+manifest_version() { "$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['version'])" "$1" 2>/dev/null; }
+ccfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+want="$([ -n "$PY" ] && manifest_version "$MP/plugins/pstack/.claude-plugin/plugin.json")"
+if [ -n "$want" ] && command -v claude >/dev/null 2>&1; then
+  read -r have old <<<"$("$PY" - "$ccfg/plugins" <<'PY'
+import json, sys
+def load(name):
+    try:
+        return json.load(open(f'{sys.argv[1]}/{name}'))
+    except Exception:
+        return {}
+rows = load('installed_plugins.json').get('plugins', {}).get('pstack@weed-plugins') or [{}]
+print(rows[0].get('version') or 'none', 'yes' if 'pstack-claude' in load('known_marketplaces.json') else 'no')
+PY
+)"
+  verb=update; [ "$have" = "none" ] && verb=install
+  if [ "$have" = "$want" ]; then
+    :
+  elif timeout 120 claude plugin "$verb" pstack@weed-plugins </dev/null >/dev/null 2>&1; then
+    have="$want"; echo "[auto-update] pstack $want installed (claude)"
+  else
+    fail "claude plugin $verb pstack; retried next session"
   fi
-  cxh="${CODEX_HOME:-$HOME/.codex}"
-  if [ -n "$psha" ] && command -v codex >/dev/null 2>&1; then
-    cur="$("$PY" -c "
-import re,sys
-t=open(sys.argv[1]).read()
-m=re.search(r'^\[marketplaces\.pstack-claude\]\n((?:(?!\[).*\n?)*)',t,re.M)
-r=re.search(r'^ref\s*=\s*\"([^\"]*)\"',m.group(1),re.M) if m else None
-print(r.group(1) if r else '')" "$cxh/config.toml" 2>/dev/null)"
-    marker="$HOME/.agents/.pstack-codex-repin"
-    if [ "$cur" != "$psha" ] || [ -f "$marker" ]; then
-      : > "$marker"
-      timeout 60 codex plugin marketplace remove pstack-claude >/dev/null 2>&1
-      { timeout 120 codex plugin marketplace add "$prepo" --ref "$psha" && timeout 120 codex plugin add pstack@pstack-claude; } >/dev/null 2>&1 && rm -f "$marker" && \
-        echo "[auto-update] pstack pinned to ${psha:0:12} (codex)" || fail "pstack pin (codex); retried next session"
-    fi
+  if [ "$have" = "$want" ] && [ "$old" = "yes" ]; then
+    timeout 60 claude plugin marketplace remove pstack-claude </dev/null >/dev/null 2>&1 && \
+      echo "[auto-update] full pstack-claude plugin removed (claude)" || fail "remove pstack-claude (claude); retried next session"
+  fi
+fi
+if [ "${CODEX_HAS:-no}" = "yes" ]; then
+  mkt="$CODEX_MKT"; [ "$CODEX_KIND" = "git" ] && mkt="$CODEX_DIR/.tmp/marketplaces/weed-plugins"
+  old_codex_pstack() { grep -Eq '^\[(marketplaces\.pstack-claude|plugins\."pstack@pstack-claude")\]' "$CODEX_CFG"; }
+  want="$(manifest_version "$mkt/plugins/pstack/.codex-plugin/plugin.json")"
+  cache="$CODEX_DIR/plugins/cache/weed-plugins/pstack/$want"
+  if [ -n "$want" ] && [ ! -d "$cache" ]; then
+    timeout 120 codex plugin add pstack@weed-plugins </dev/null >/dev/null 2>&1 && \
+      echo "[auto-update] pstack $want installed (codex)" || fail "codex plugin add pstack; retried next session"
+  fi
+  if [ -n "$want" ] && [ -d "$cache" ] && old_codex_pstack; then
+    timeout 60 codex plugin remove pstack@pstack-claude </dev/null >/dev/null 2>&1
+    timeout 60 codex plugin marketplace remove pstack-claude </dev/null >/dev/null 2>&1
+    old_codex_pstack && \
+      fail "remove pstack-claude (codex); retried next session" || echo "[auto-update] full pstack-claude plugin removed (codex)"
   fi
 fi
 

@@ -4,7 +4,7 @@ Resolve an internal `$name` or `/name` reference by reading `skills/<name>/SKILL
 relative to this file when that step is reached. Scripts, views and assets live
 beside that document. Use the same rule in nested references. The public commands
 design, teach-me, pair-loop, rsi-loop, fix-anything, zoom-out and setup (Claude only)
-belong to weed-harness. pstack is an external plugin.
+belong to weed-harness. pstack is a separate plugin in the same marketplace.
 
 ## PR
 

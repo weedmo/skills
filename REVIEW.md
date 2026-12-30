@@ -13,6 +13,8 @@ Report a broken rule on the `standards` axis; `npm test` checks the mechanical p
 - No model pinned in a procedure or role file: the user names models, else the session's
   model runs.
 
+- `plugins/pstack` is generated (`scripts/pstack.mjs`); a hand edit there is a finding.
+
 ## Word budgets
 
 - Caps in `scripts/check-words.mjs` are never raised. A skill near its cap moves
